@@ -1,0 +1,238 @@
+/**
+ * Bộ máy tạo đề & chấm điểm chuẩn cấu trúc Bộ Giáo dục và Đào tạo (Chương trình GDPT 2018).
+ */
+
+export const EXAM_PRESETS = {
+  hk1_outline: {
+    id: 'hk1_outline',
+    name: 'Đề Học kì I (Theo Đề cương 3-4-3)',
+    description: 'Cấu trúc kết hợp theo đúng đề cương: 12 câu Trắc nghiệm (3,0đ) + 4 câu Đúng/Sai (4,0đ) + 2 câu Tự luận (3,0đ).',
+    durationMinutes: 45,
+    mcqCount: 12,
+    mcqPointsEach: 0.25,
+    tfCount: 4,
+    tfPointsMaxEach: 1.0,
+    essayCount: 2,
+    essayPointsEach: 1.5,
+    totalPoints: 10.0
+  },
+  moet_2025: {
+    id: 'moet_2025',
+    name: 'Đề chuẩn Bộ GD&ĐT (24 TN + 4 Đ/S)',
+    description: 'Định dạng đề thi 100% trắc nghiệm theo cấu trúc Bộ GD&ĐT từ năm 2025: 24 câu Trắc nghiệm (6,0đ) + 4 câu Đúng/Sai (4,0đ).',
+    durationMinutes: 50,
+    mcqCount: 24,
+    mcqPointsEach: 0.25,
+    tfCount: 4,
+    tfPointsMaxEach: 1.0,
+    essayCount: 0,
+    essayPointsEach: 0,
+    totalPoints: 10.0
+  }
+};
+
+/**
+ * Quy tắc tính điểm lũy tiến cho mỗi câu Trắc nghiệm Đúng - Sai theo Bộ GD&ĐT:
+ * - Đúng 1 ý: 0,10 điểm
+ * - Đúng 2 ý: 0,25 điểm
+ * - Đúng 3 ý: 0,50 điểm
+ * - Đúng 4 ý: 1,00 điểm
+ * - Đúng 0 ý: 0,00 điểm
+ */
+export function calculateMoetTrueFalseScore(correctStatementsCount) {
+  switch (correctStatementsCount) {
+    case 1:
+      return 0.1;
+    case 2:
+      return 0.25;
+    case 3:
+      return 0.5;
+    case 4:
+      return 1.0;
+    default:
+      return 0;
+  }
+}
+
+export function shuffleArray(items, rng = Math.random) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Trộn thứ tự 4 phương án A, B, C, D của một câu hỏi và cập nhật lại chỉ số đáp án đúng.
+ */
+export function shuffleMcqOptions(question, rng = Math.random) {
+  const indexed = question.options.map((text, idx) => ({
+    text,
+    isCorrect: idx === question.answer
+  }));
+  const shuffled = shuffleArray(indexed, rng);
+  return {
+    ...question,
+    options: shuffled.map((item) => item.text),
+    answer: shuffled.findIndex((item) => item.isCorrect)
+  };
+}
+
+/**
+ * Chọn câu hỏi phân bổ đều theo các chuyên đề để đề thi thử cân đối kiến thức.
+ */
+function pickBalanced(items, count, rng = Math.random) {
+  if (count <= 0) return [];
+  if (count >= items.length) return shuffleArray(items, rng);
+
+  const byTopic = new Map();
+  for (const item of shuffleArray(items, rng)) {
+    const key = item.topic || 'general';
+    if (!byTopic.has(key)) byTopic.set(key, []);
+    byTopic.get(key).push(item);
+  }
+
+  const picked = [];
+  const topicQueues = Array.from(byTopic.values());
+  let round = 0;
+  while (picked.length < count) {
+    let addedInRound = false;
+    for (const queue of topicQueues) {
+      if (picked.length >= count) break;
+      if (round < queue.length) {
+        picked.push(queue[round]);
+        addedInRound = true;
+      }
+    }
+    if (!addedInRound) break;
+    round++;
+  }
+  return shuffleArray(picked, rng);
+}
+
+/**
+ * Tạo đề thi thử hoàn chỉnh từ ngân hàng câu hỏi.
+ */
+export function generateMockExam({
+  presetId = 'hk1_outline',
+  mcqPool,
+  tfPool,
+  essayPool = [],
+  shuffleOptions = true,
+  rng = Math.random
+}) {
+  const preset = EXAM_PRESETS[presetId] || EXAM_PRESETS.hk1_outline;
+  const selectedMcq = pickBalanced(mcqPool, preset.mcqCount, rng).map((q) =>
+    shuffleOptions ? shuffleMcqOptions(q, rng) : { ...q }
+  );
+  const selectedTf = pickBalanced(tfPool, preset.tfCount, rng).map((q) => ({ ...q }));
+  const selectedEssay =
+    preset.essayCount > 0 ? shuffleArray(essayPool, rng).slice(0, preset.essayCount) : [];
+
+  return {
+    id: `exam-${Date.now()}`,
+    presetId: preset.id,
+    preset,
+    createdAt: new Date().toISOString(),
+    mcqs: selectedMcq,
+    trueFalse: selectedTf,
+    essays: selectedEssay
+  };
+}
+
+export function roundScore(value) {
+  return Math.round(value * 100) / 100;
+}
+
+/**
+ * Chấm điểm bài thi thử theo đúng quy chuẩn Bộ GD&ĐT.
+ * @param {object} exam - Đề thi đã tạo
+ * @param {object} responses - { mcq: { [id]: number }, tf: { [id]: { a?: boolean, b?: boolean, c?: boolean, d?: boolean } }, essaySelfScores: { [id]: number }, essayTexts: { [id]: string } }
+ */
+export function gradeMockExam(exam, responses = {}) {
+  const mcqAnswers = responses.mcq || {};
+  const tfAnswers = responses.tf || {};
+  const essaySelfScores = responses.essaySelfScores || {};
+
+  let mcqCorrect = 0;
+  const mcqDetails = exam.mcqs.map((q) => {
+    const chosen = mcqAnswers[q.id];
+    const isCorrect = chosen === q.answer;
+    if (isCorrect) mcqCorrect++;
+    return {
+      id: q.id,
+      number: q.number,
+      topic: q.topic,
+      chosen,
+      correct: q.answer,
+      isCorrect,
+      points: isCorrect ? exam.preset.mcqPointsEach : 0
+    };
+  });
+
+  const mcqScore = roundScore(mcqCorrect * exam.preset.mcqPointsEach);
+
+  let tfScore = 0;
+  const tfDetails = exam.trueFalse.map((q) => {
+    const userMap = tfAnswers[q.id] || {};
+    let correctCount = 0;
+    const statementResults = q.statements.map((st) => {
+      const chosen = userMap[st.key];
+      const isCorrect = chosen === st.answer;
+      if (isCorrect) correctCount++;
+      return {
+        key: st.key,
+        chosen,
+        correct: st.answer,
+        isCorrect
+      };
+    });
+    const points = calculateMoetTrueFalseScore(correctCount);
+    tfScore += points;
+    return {
+      id: q.id,
+      number: q.number,
+      topic: q.topic,
+      correctCount,
+      points,
+      statementResults
+    };
+  });
+  tfScore = roundScore(tfScore);
+
+  let essayScore = 0;
+  const essayDetails = exam.essays.map((q) => {
+    const maxPoints = exam.preset.essayPointsEach;
+    const rawSelf = Number(essaySelfScores[q.id] ?? 0);
+    const points = roundScore(Math.max(0, Math.min(maxPoints, rawSelf)));
+    essayScore += points;
+    return {
+      id: q.id,
+      title: q.title,
+      points,
+      maxPoints
+    };
+  });
+  essayScore = roundScore(essayScore);
+
+  const objectiveScore = roundScore(mcqScore + tfScore);
+  const totalScore = roundScore(objectiveScore + essayScore);
+
+  return {
+    presetId: exam.presetId,
+    mcqCorrect,
+    mcqTotal: exam.mcqs.length,
+    mcqScore,
+    mcqMax: roundScore(exam.mcqs.length * exam.preset.mcqPointsEach),
+    tfScore,
+    tfMax: roundScore(exam.trueFalse.length * exam.preset.tfPointsMaxEach),
+    essayScore,
+    essayMax: roundScore(exam.essays.length * exam.preset.essayPointsEach),
+    objectiveScore,
+    totalScore,
+    mcqDetails,
+    tfDetails,
+    essayDetails
+  };
+}

@@ -1,0 +1,433 @@
+import { HISTORY_MCQ, HISTORY_TRUE_FALSE, HISTORY_ESSAYS } from './data/history11.js';
+import {
+  EXAM_PRESETS,
+  generateMockExam,
+  gradeMockExam,
+  roundScore
+} from './engine/exam.js';
+import {
+  loadState,
+  saveState,
+  toggleWrongBank,
+  recordExamResult,
+  resetPracticeProgress
+} from './engine/storage.js';
+import { renderHubView } from './ui/hubView.js';
+import { renderPracticeView } from './ui/practiceView.js';
+import { renderExamView } from './ui/examView.js';
+import { renderKnowledgeView } from './ui/knowledgeView.js';
+import { renderScanModal, formatTime } from './ui/components.js';
+import { icon } from './ui/icons.js';
+
+const appRoot = document.getElementById('app');
+
+let persistedState = loadState();
+
+const uiState = {
+  view: 'hub', // 'hub' | 'practice' | 'exam' | 'knowledge'
+  modalPage: null,
+  practice: {
+    partFilter: 'all',
+    topicFilter: 'all',
+    searchQuery: '',
+    revealAll: false,
+    openEssays: {}
+  },
+  exam: {
+    selectedPresetId: 'hk1_outline',
+    shuffleOptions: true,
+    activeExam: null,
+    responses: {
+      mcq: {},
+      tf: {},
+      essayTexts: {},
+      essayRubricChecks: {},
+      essaySelfScores: {}
+    },
+    flagged: [],
+    secondsLeft: 0,
+    timerId: null,
+    submittedResult: null
+  }
+};
+
+function stopExamTimer() {
+  if (uiState.exam.timerId) {
+    clearInterval(uiState.exam.timerId);
+    uiState.exam.timerId = null;
+  }
+}
+
+function startExamTimer() {
+  stopExamTimer();
+  uiState.exam.timerId = setInterval(() => {
+    if (!uiState.exam.activeExam || uiState.exam.submittedResult) {
+      stopExamTimer();
+      return;
+    }
+    uiState.exam.secondsLeft -= 1;
+    const timerEl = document.getElementById('exam-timer-display');
+    if (timerEl) {
+      timerEl.textContent = formatTime(uiState.exam.secondsLeft);
+      if (uiState.exam.secondsLeft <= 300) {
+        timerEl.closest('.timer-box')?.classList.add('low-time');
+      }
+    }
+    if (uiState.exam.secondsLeft <= 0) {
+      finalizeExamSubmission();
+    }
+  }, 1000);
+}
+
+function finalizeExamSubmission() {
+  if (!uiState.exam.activeExam || uiState.exam.submittedResult) return;
+  stopExamTimer();
+  const result = gradeMockExam(uiState.exam.activeExam, uiState.exam.responses);
+  uiState.exam.submittedResult = result;
+
+  // Đưa các câu làm sai vào danh sách cần ôn lại
+  for (const d of result.mcqDetails) {
+    if (!d.isCorrect) toggleWrongBank(persistedState, d.id, true);
+  }
+  for (const d of result.tfDetails) {
+    if (d.correctCount < 4) toggleWrongBank(persistedState, d.id, true);
+  }
+
+  recordExamResult(persistedState, {
+    id: uiState.exam.activeExam.id,
+    presetId: uiState.exam.activeExam.presetId,
+    presetName: uiState.exam.activeExam.preset.name,
+    finishedAt: new Date().toISOString(),
+    mcqScore: result.mcqScore,
+    mcqMax: result.mcqMax,
+    tfScore: result.tfScore,
+    tfMax: result.tfMax,
+    essayScore: result.essayScore,
+    essayMax: result.essayMax,
+    totalScore: result.totalScore
+  });
+
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderTopbar() {
+  const { view } = uiState;
+  return `
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <button class="brand" data-action="go" data-view="hub">
+          <span class="brand-mark">${icon('landmark')}</span>
+          <span>
+            <span class="brand-title">Ôn Tập Học Kì</span>
+            <span class="brand-sub">Chuẩn Cấu Trúc Bộ GD&amp;ĐT</span>
+          </span>
+        </button>
+
+        <nav class="nav-pills" aria-label="Điều hướng chính">
+          <button class="nav-pill ${view === 'hub' ? 'active' : ''}" data-action="go" data-view="hub">
+            ${icon('home')} Môn học
+          </button>
+          <button class="nav-pill ${view === 'practice' ? 'active' : ''}" data-action="go" data-view="practice">
+            ${icon('book')} Ôn đề cương
+          </button>
+          <button class="nav-pill ${view === 'exam' ? 'active' : ''}" data-action="go" data-view="exam">
+            ${icon('clipboard')} Thi thử
+          </button>
+          <button class="nav-pill ${view === 'knowledge' ? 'active' : ''}" data-action="go" data-view="knowledge">
+            ${icon('layers')} Kiến thức
+          </button>
+        </nav>
+      </div>
+    </header>
+  `;
+}
+
+function render() {
+  let bodyHtml = '';
+  if (uiState.view === 'hub') bodyHtml = renderHubView(persistedState);
+  else if (uiState.view === 'practice') bodyHtml = renderPracticeView(persistedState, uiState);
+  else if (uiState.view === 'exam') bodyHtml = renderExamView(uiState);
+  else if (uiState.view === 'knowledge') bodyHtml = renderKnowledgeView();
+
+  appRoot.innerHTML = `
+    ${renderTopbar()}
+    <main class="container main-content">
+      ${bodyHtml}
+    </main>
+    ${renderScanModal(uiState.modalPage)}
+  `;
+}
+
+function handleAction(target, event) {
+  const action = target.dataset.action;
+  if (!action) return;
+
+  switch (action) {
+    case 'go': {
+      uiState.view = target.dataset.view;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      break;
+    }
+    case 'practice-wrong': {
+      uiState.view = 'practice';
+      uiState.practice.partFilter = 'wrong';
+      uiState.practice.topicFilter = 'all';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      break;
+    }
+    case 'open-scan': {
+      uiState.modalPage = Number(target.dataset.page);
+      render();
+      break;
+    }
+    case 'close-modal': {
+      uiState.modalPage = null;
+      render();
+      break;
+    }
+    case 'set-part': {
+      uiState.practice.partFilter = target.dataset.part;
+      render();
+      break;
+    }
+    case 'set-topic': {
+      uiState.practice.topicFilter = target.value;
+      render();
+      break;
+    }
+    case 'set-search': {
+      const selStart = target.selectionStart;
+      uiState.practice.searchQuery = target.value;
+      render();
+      const input = document.querySelector('[data-action="set-search"]');
+      if (input) {
+        input.focus();
+        if (typeof selStart === 'number') input.setSelectionRange(selStart, selStart);
+      }
+      break;
+    }
+    case 'toggle-reveal-all': {
+      uiState.practice.revealAll = !uiState.practice.revealAll;
+      render();
+      break;
+    }
+    case 'reset-practice': {
+      resetPracticeProgress(persistedState);
+      render();
+      break;
+    }
+    case 'toggle-bookmark': {
+      const qid = target.dataset.qid;
+      const exists = persistedState.wrongBank.includes(qid);
+      toggleWrongBank(persistedState, qid, !exists);
+      render();
+      break;
+    }
+    case 'answer-practice-mcq': {
+      const qid = target.dataset.qid;
+      const idx = Number(target.dataset.idx);
+      const q = HISTORY_MCQ.find((item) => item.id === qid);
+      if (!q) return;
+      const isCorrect = idx === q.answer;
+      persistedState.practice.mcqAnswers[qid] = { chosen: idx, isCorrect };
+      saveState(persistedState);
+      toggleWrongBank(persistedState, qid, !isCorrect);
+      render();
+      break;
+    }
+    case 'answer-practice-tf': {
+      const qid = target.dataset.qid;
+      const key = target.dataset.key;
+      const val = target.dataset.val === 'true';
+      const q = HISTORY_TRUE_FALSE.find((item) => item.id === qid);
+      if (!q) return;
+      if (!persistedState.practice.tfAnswers[qid]) {
+        persistedState.practice.tfAnswers[qid] = {};
+      }
+      persistedState.practice.tfAnswers[qid][key] = val;
+      saveState(persistedState);
+
+      const ansMap = persistedState.practice.tfAnswers[qid];
+      if (Object.keys(ansMap).length === 4) {
+        const allOk = q.statements.every((st) => ansMap[st.key] === st.answer);
+        toggleWrongBank(persistedState, qid, !allOk);
+      }
+      render();
+      break;
+    }
+    case 'toggle-essay-open': {
+      const qid = target.dataset.qid;
+      const cur = uiState.practice.openEssays[qid] !== false;
+      uiState.practice.openEssays[qid] = !cur;
+      render();
+      break;
+    }
+    case 'rate-essay': {
+      const qid = target.dataset.qid;
+      const rating = target.dataset.rating;
+      persistedState.practice.essayRatings[qid] = rating;
+      saveState(persistedState);
+      render();
+      break;
+    }
+    case 'select-preset': {
+      uiState.exam.selectedPresetId = target.dataset.preset;
+      render();
+      break;
+    }
+    case 'toggle-shuffle-options': {
+      uiState.exam.shuffleOptions = Boolean(target.checked);
+      break;
+    }
+    case 'start-exam': {
+      const preset = EXAM_PRESETS[uiState.exam.selectedPresetId] || EXAM_PRESETS.hk1_outline;
+      const exam = generateMockExam({
+        presetId: preset.id,
+        mcqPool: HISTORY_MCQ,
+        tfPool: HISTORY_TRUE_FALSE,
+        essayPool: HISTORY_ESSAYS,
+        shuffleOptions: uiState.exam.shuffleOptions
+      });
+      uiState.exam.activeExam = exam;
+      uiState.exam.responses = {
+        mcq: {},
+        tf: {},
+        essayTexts: {},
+        essayRubricChecks: {},
+        essaySelfScores: {}
+      };
+      uiState.exam.flagged = [];
+      uiState.exam.submittedResult = null;
+      uiState.exam.secondsLeft = preset.durationMinutes * 60;
+      startExamTimer();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      break;
+    }
+    case 'cancel-exam': {
+      stopExamTimer();
+      uiState.exam.activeExam = null;
+      uiState.exam.submittedResult = null;
+      render();
+      break;
+    }
+    case 'restart-exam': {
+      stopExamTimer();
+      uiState.exam.activeExam = null;
+      uiState.exam.submittedResult = null;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      break;
+    }
+    case 'exam-answer-mcq': {
+      const qid = target.dataset.qid;
+      const idx = Number(target.dataset.idx);
+      uiState.exam.responses.mcq[qid] = idx;
+      render();
+      break;
+    }
+    case 'exam-answer-tf': {
+      const qid = target.dataset.qid;
+      const key = target.dataset.key;
+      const val = target.dataset.val === 'true';
+      if (!uiState.exam.responses.tf[qid]) uiState.exam.responses.tf[qid] = {};
+      uiState.exam.responses.tf[qid][key] = val;
+      render();
+      break;
+    }
+    case 'exam-essay-input': {
+      const qid = target.dataset.qid;
+      uiState.exam.responses.essayTexts[qid] = target.value;
+      break;
+    }
+    case 'toggle-exam-flag': {
+      const qid = target.dataset.qid;
+      const set = new Set(uiState.exam.flagged);
+      if (set.has(qid)) set.delete(qid);
+      else set.add(qid);
+      uiState.exam.flagged = Array.from(set);
+      render();
+      break;
+    }
+    case 'scroll-to': {
+      const el = document.getElementById(target.dataset.target);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      break;
+    }
+    case 'submit-exam': {
+      finalizeExamSubmission();
+      break;
+    }
+    case 'toggle-essay-rubric': {
+      const qid = target.dataset.qid;
+      const rIdx = Number(target.dataset.ridx);
+      const essay = uiState.exam.activeExam?.essays.find((e) => e.id === qid);
+      if (!essay) return;
+
+      if (!uiState.exam.responses.essayRubricChecks[qid]) {
+        uiState.exam.responses.essayRubricChecks[qid] = {};
+      }
+      uiState.exam.responses.essayRubricChecks[qid][rIdx] = Boolean(target.checked);
+
+      let sum = 0;
+      essay.rubric.forEach((r, idx) => {
+        if (uiState.exam.responses.essayRubricChecks[qid][idx]) sum += r.points;
+      });
+      uiState.exam.responses.essaySelfScores[qid] = roundScore(sum);
+
+      const newResult = gradeMockExam(uiState.exam.activeExam, uiState.exam.responses);
+      uiState.exam.submittedResult = newResult;
+
+      // Cập nhật bản ghi lịch sử mới nhất cho bài thi vừa nộp
+      if (persistedState.examHistory.length > 0 && persistedState.examHistory[0].id === uiState.exam.activeExam.id) {
+        persistedState.examHistory[0].essayScore = newResult.essayScore;
+        persistedState.examHistory[0].totalScore = newResult.totalScore;
+        saveState(persistedState);
+      }
+
+      render();
+      break;
+    }
+  }
+}
+
+appRoot.addEventListener('click', (event) => {
+  const target = event.target.closest('[data-action]');
+  if (!target) return;
+  const tag = target.tagName;
+  if (tag === 'INPUT' && (target.type === 'search' || target.type === 'text')) return;
+  if (tag === 'SELECT' || tag === 'TEXTAREA') return;
+  handleAction(target, event);
+});
+
+appRoot.addEventListener('input', (event) => {
+  const target = event.target.closest('[data-action]');
+  if (!target) return;
+  if (target.dataset.action === 'set-search' || target.dataset.action === 'exam-essay-input') {
+    handleAction(target, event);
+  }
+});
+
+appRoot.addEventListener('change', (event) => {
+  const target = event.target.closest('[data-action]');
+  if (!target) return;
+  if (
+    target.dataset.action === 'set-topic' ||
+    target.dataset.action === 'toggle-shuffle-options' ||
+    target.dataset.action === 'toggle-essay-rubric'
+  ) {
+    handleAction(target, event);
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && uiState.modalPage) {
+    uiState.modalPage = null;
+    render();
+  }
+});
+
+render();

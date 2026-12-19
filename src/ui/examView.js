@@ -1,0 +1,528 @@
+import { EXAM_PRESETS, calculateMoetTrueFalseScore } from '../engine/exam.js';
+import {
+  escapeHtml,
+  formatScore,
+  formatTime,
+  getMcqPage,
+  getTopicLabel,
+  renderTimelineDiagram
+} from './components.js';
+import { icon } from './icons.js';
+
+const LETTERS = ['A', 'B', 'C', 'D'];
+
+export function renderExamView(uiState) {
+  const examState = uiState.exam;
+
+  if (!examState.activeExam) {
+    return renderExamSetup(examState);
+  }
+
+  if (examState.submittedResult) {
+    return renderExamResult(examState);
+  }
+
+  return renderExamTaking(examState);
+}
+
+function renderExamSetup(examState) {
+  const presets = Object.values(EXAM_PRESETS);
+
+  return `
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Phòng Thi Thử • Lịch sử 11 (Cuối kì I)</h2>
+        <p class="section-sub">Chọn cấu trúc đề thi theo đúng định dạng Bộ GD&amp;ĐT hoặc theo đề cương nhà trường.</p>
+      </div>
+    </div>
+
+    <div class="preset-grid">
+      ${presets
+        .map(
+          (p) => `
+        <button
+          class="preset-card ${examState.selectedPresetId === p.id ? 'selected' : ''}"
+          data-action="select-preset"
+          data-preset="${p.id}"
+        >
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;">
+            <span class="badge ${p.id === 'moet_2025' ? 'badge-topic' : 'badge-part'}">${p.durationMinutes} phút • Thang ${p.totalPoints}đ</span>
+            ${examState.selectedPresetId === p.id ? '<span class="badge badge-ready">Đang chọn</span>' : ''}
+          </div>
+          <strong style="font-size:16.5px;">${escapeHtml(p.name)}</strong>
+          <span style="font-size:13.5px;color:var(--text-muted);">${escapeHtml(p.description)}</span>
+        </button>
+      `
+        )
+        .join('')}
+    </div>
+
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+      <div>
+        <label style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;">
+          <input
+            type="checkbox"
+            data-action="toggle-shuffle-options"
+            ${examState.shuffleOptions ? 'checked' : ''}
+          />
+          Trộn ngẫu nhiên thứ tự phương án A, B, C, D (tránh học vẹt vị trí đáp án)
+        </label>
+        <div style="font-size:13px;color:var(--text-soft);margin-top:4px;">
+          Đề thi sẽ tự động rút câu hỏi cân đối theo cả 3 chuyên đề của đề cương.
+        </div>
+      </div>
+
+      <button class="btn btn-primary" data-action="start-exam">
+        ${icon('clipboard')} Bắt đầu làm bài
+      </button>
+    </div>
+  `;
+}
+
+function renderExamTaking(examState) {
+  const { activeExam, responses, flagged, secondsLeft } = examState;
+  const isLowTime = secondsLeft <= 300;
+
+  const totalObjective = activeExam.mcqs.length + activeExam.trueFalse.length;
+  const answeredMcq = activeExam.mcqs.filter((q) => responses.mcq[q.id] !== undefined).length;
+  const answeredTf = activeExam.trueFalse.filter((q) => {
+    const map = responses.tf[q.id];
+    return map && Object.keys(map).length === 4;
+  }).length;
+
+  return `
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">${escapeHtml(activeExam.preset.name)}</h2>
+        <p class="section-sub">
+          Hoàn thành: ${answeredMcq}/${activeExam.mcqs.length} Trắc nghiệm • ${answeredTf}/${activeExam.trueFalse.length} Đúng/Sai
+          ${activeExam.essays.length > 0 ? ` • ${activeExam.essays.length} Tự luận` : ''}
+        </p>
+      </div>
+      <button class="btn btn-sm" data-action="cancel-exam">Thoát phòng thi</button>
+    </div>
+
+    <div class="exam-layout">
+      <div class="questions-stack">
+        <div class="card" style="background:#fffcf5;border-color:#fde68a;">
+          <strong>Phần I. Trắc nghiệm nhiều phương án lựa chọn (${formatScore(activeExam.mcqs.length * activeExam.preset.mcqPointsEach)} điểm)</strong>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">
+            Mỗi câu chọn 1 phương án đúng nhất (${formatScore(activeExam.preset.mcqPointsEach)} điểm/câu).
+          </div>
+        </div>
+
+        ${activeExam.mcqs
+          .map((q, idx) => {
+            const chosen = responses.mcq[q.id];
+            const isFlagged = flagged.includes(q.id);
+            return `
+              <article class="q-card" id="exam-mcq-${idx + 1}">
+                <div class="q-header">
+                  <div class="q-tags">
+                    <span class="q-number">Câu ${idx + 1}</span>
+                    <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic))}</span>
+                  </div>
+                  <button
+                    class="btn btn-sm ${isFlagged ? 'btn-amber-soft' : ''}"
+                    data-action="toggle-exam-flag"
+                    data-qid="${q.id}"
+                  >
+                    ${icon('flag')} ${isFlagged ? 'Đã gắn cờ' : 'Xem lại'}
+                  </button>
+                </div>
+
+                <p class="q-prompt">${escapeHtml(q.question)}</p>
+
+                <div class="options-grid">
+                  ${q.options
+                    .map(
+                      (opt, optIdx) => `
+                    <button
+                      class="option-btn ${chosen === optIdx ? 'selected' : ''}"
+                      data-action="exam-answer-mcq"
+                      data-qid="${q.id}"
+                      data-idx="${optIdx}"
+                    >
+                      <span class="option-letter">${LETTERS[optIdx]}</span>
+                      <span>${escapeHtml(opt)}</span>
+                    </button>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </article>
+            `;
+          })
+          .join('')}
+
+        <div class="card" style="background:#fffcf5;border-color:#fde68a;margin-top:8px;">
+          <strong>Phần II. Trắc nghiệm Đúng - Sai (${formatScore(activeExam.trueFalse.length * activeExam.preset.tfPointsMaxEach)} điểm)</strong>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">
+            Chấm lũy tiến chuẩn Bộ GD&amp;ĐT: đúng 1 ý (0,1đ) • 2 ý (0,25đ) • 3 ý (0,5đ) • 4 ý (1,0đ).
+          </div>
+        </div>
+
+        ${activeExam.trueFalse
+          .map((q, idx) => {
+            const userMap = responses.tf[q.id] || {};
+            const isFlagged = flagged.includes(q.id);
+            return `
+              <article class="q-card" id="exam-tf-${idx + 1}">
+                <div class="q-header">
+                  <div class="q-tags">
+                    <span class="q-number">Phần II • Câu ${idx + 1}</span>
+                    <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic))}</span>
+                  </div>
+                  <button
+                    class="btn btn-sm ${isFlagged ? 'btn-amber-soft' : ''}"
+                    data-action="toggle-exam-flag"
+                    data-qid="${q.id}"
+                  >
+                    ${icon('flag')} ${isFlagged ? 'Đã gắn cờ' : 'Xem lại'}
+                  </button>
+                </div>
+
+                <div class="passage-box">
+                  <div>${escapeHtml(q.passageSummary)}</div>
+                  <div class="passage-source">Nguồn: ${escapeHtml(q.source)}</div>
+                </div>
+
+                ${q.timeline ? renderTimelineDiagram(q.timeline) : ''}
+
+                <div class="tf-list">
+                  ${q.statements
+                    .map((st) => {
+                      const chosen = userMap[st.key];
+                      return `
+                        <div class="tf-row">
+                          <div class="tf-main">
+                            <div class="tf-text">
+                              <span class="tf-key">${st.key})</span> ${escapeHtml(st.text)}
+                            </div>
+                            <div class="tf-controls">
+                              <button
+                                class="tf-btn ${chosen === true ? 'active-true' : ''}"
+                                data-action="exam-answer-tf"
+                                data-qid="${q.id}"
+                                data-key="${st.key}"
+                                data-val="true"
+                              >
+                                Đúng
+                              </button>
+                              <button
+                                class="tf-btn ${chosen === false ? 'active-false' : ''}"
+                                data-action="exam-answer-tf"
+                                data-qid="${q.id}"
+                                data-key="${st.key}"
+                                data-val="false"
+                              >
+                                Sai
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </article>
+            `;
+          })
+          .join('')}
+
+        ${
+          activeExam.essays.length > 0
+            ? `
+          <div class="card" style="background:#fffcf5;border-color:#fde68a;margin-top:8px;">
+            <strong>Phần III. Tự luận (${formatScore(activeExam.essays.length * activeExam.preset.essayPointsEach)} điểm)</strong>
+            <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">
+              Trình bày ngắn gọn ý chính; sau khi nộp bài bạn sẽ đối chiếu với barem chuẩn để tự chấm điểm phần này.
+            </div>
+          </div>
+
+          ${activeExam.essays
+            .map(
+              (q, idx) => `
+            <article class="q-card" id="exam-essay-${idx + 1}">
+              <div class="q-header">
+                <div class="q-tags">
+                  <span class="q-number">Tự luận ${idx + 1}</span>
+                  <span class="badge badge-part">${formatScore(activeExam.preset.essayPointsEach)} điểm</span>
+                </div>
+              </div>
+              <p class="q-prompt">${escapeHtml(q.title)}</p>
+              <textarea
+                class="essay-textarea"
+                placeholder="Nhập dàn ý hoặc bài làm tự luận của bạn..."
+                data-action="exam-essay-input"
+                data-qid="${q.id}"
+              >${escapeHtml(responses.essayTexts[q.id] || '')}</textarea>
+            </article>
+          `
+            )
+            .join('')}
+        `
+            : ''
+        }
+      </div>
+
+      <aside class="exam-sidebar">
+        <div class="timer-box ${isLowTime ? 'low-time' : ''}">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;">
+            ${icon('clock')} Thời gian còn lại
+          </span>
+          <span class="timer-value" id="exam-timer-display">${formatTime(secondsLeft)}</span>
+        </div>
+
+        <div style="font-size:13px;font-weight:700;">Phiếu câu hỏi (${answeredMcq + answeredTf}/${totalObjective} khách quan)</div>
+
+        <div style="font-size:12px;color:var(--text-soft);margin-top:8px;">Phần I: Trắc nghiệm</div>
+        <div class="nav-dots-grid">
+          ${activeExam.mcqs
+            .map((q, idx) => {
+              const isAns = responses.mcq[q.id] !== undefined;
+              const isFlag = flagged.includes(q.id);
+              return `
+                <button
+                  class="nav-dot ${isAns ? 'answered' : ''} ${isFlag ? 'flagged' : ''}"
+                  data-action="scroll-to"
+                  data-target="exam-mcq-${idx + 1}"
+                >
+                  ${idx + 1}
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+
+        <div style="font-size:12px;color:var(--text-soft);">Phần II: Đúng - Sai</div>
+        <div class="nav-dots-grid">
+          ${activeExam.trueFalse
+            .map((q, idx) => {
+              const map = responses.tf[q.id];
+              const isAns = map && Object.keys(map).length === 4;
+              const isFlag = flagged.includes(q.id);
+              return `
+                <button
+                  class="nav-dot ${isAns ? 'answered' : ''} ${isFlag ? 'flagged' : ''}"
+                  data-action="scroll-to"
+                  data-target="exam-tf-${idx + 1}"
+                >
+                  Đ${idx + 1}
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+
+        <button class="btn btn-primary" style="width:100%;margin-top:6px;" data-action="submit-exam">
+          Nộp bài &amp; Chấm điểm
+        </button>
+      </aside>
+    </div>
+  `;
+}
+
+function renderExamResult(examState) {
+  const { activeExam, responses, submittedResult } = examState;
+
+  return `
+    <div class="score-hero">
+      <div>
+        <div style="font-size:13px;color:#cbd5e1;font-weight:600;">KẾT QUẢ THI THỬ • ${escapeHtml(activeExam.preset.name)}</div>
+        <div class="score-big">${formatScore(submittedResult.totalScore)} <span style="font-size:20px;color:#e2e8f0;">/ 10 điểm</span></div>
+        ${
+          submittedResult.essayMax > 0
+            ? `<div style="font-size:12.5px;color:#fde68a;margin-top:6px;">
+                Điểm khách quan tự động: <strong>${formatScore(submittedResult.objectiveScore)}/${formatScore(submittedResult.mcqMax + submittedResult.tfMax)}đ</strong> • Hãy tự chấm Phần Tự luận ở bên dưới để cập nhật tổng điểm.
+               </div>`
+            : ''
+        }
+      </div>
+
+      <div class="score-breakdown">
+        <div class="score-stat">
+          <div class="score-stat-label">Phần I: Trắc nghiệm</div>
+          <div class="score-stat-val">${formatScore(submittedResult.mcqScore)} / ${formatScore(submittedResult.mcqMax)}đ</div>
+          <div class="score-stat-label">${submittedResult.mcqCorrect}/${submittedResult.mcqTotal} câu đúng</div>
+        </div>
+        <div class="score-stat">
+          <div class="score-stat-label">Phần II: Đúng - Sai</div>
+          <div class="score-stat-val">${formatScore(submittedResult.tfScore)} / ${formatScore(submittedResult.tfMax)}đ</div>
+          <div class="score-stat-label">Lũy tiến chuẩn Bộ GD&amp;ĐT</div>
+        </div>
+        ${
+          submittedResult.essayMax > 0
+            ? `
+          <div class="score-stat">
+            <div class="score-stat-label">Phần III: Tự luận</div>
+            <div class="score-stat-val">${formatScore(submittedResult.essayScore)} / ${formatScore(submittedResult.essayMax)}đ</div>
+            <div class="score-stat-label">Tự chấm theo barem</div>
+          </div>
+        `
+            : ''
+        }
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-amber-soft" data-action="restart-exam">Thi đề mới</button>
+        <button class="btn" data-action="go" data-view="practice">Về ôn đề cương</button>
+      </div>
+    </div>
+
+    <div class="questions-stack">
+      <div class="section-header">
+        <h3 class="section-title">Chi tiết bài làm &amp; Giải thích đáp án</h3>
+      </div>
+
+      ${activeExam.mcqs
+        .map((q, idx) => {
+          const detail = submittedResult.mcqDetails[idx];
+          return `
+            <article class="q-card">
+              <div class="q-header">
+                <div class="q-tags">
+                  <span class="q-number">Phần I • Câu ${idx + 1} (Đề cương: Câu ${q.number})</span>
+                  <span class="badge ${detail.isCorrect ? 'badge-ready' : 'badge-soon'}">
+                    ${detail.isCorrect ? `+${formatScore(detail.points)}đ` : '0đ'}
+                  </span>
+                </div>
+                <button class="btn btn-sm" data-action="open-scan" data-page="${getMcqPage(q.number)}">
+                  ${icon('image')} Trang ${getMcqPage(q.number)}
+                </button>
+              </div>
+              <p class="q-prompt">${escapeHtml(q.question)}</p>
+              <div class="options-grid">
+                ${q.options
+                  .map((opt, optIdx) => {
+                    let cls = 'option-btn';
+                    if (optIdx === q.answer) cls += ' correct';
+                    else if (detail.chosen === optIdx) cls += ' wrong';
+                    return `
+                      <div class="${cls}">
+                        <span class="option-letter">${LETTERS[optIdx]}</span>
+                        <span>${escapeHtml(opt)}</span>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+              <div class="explanation-box">
+                <strong>Đáp án đúng: ${LETTERS[q.answer]}.</strong>
+                ${detail.chosen === undefined ? ' (Bạn chưa chọn đáp án). ' : ' '}
+                ${escapeHtml(q.explanation)}
+              </div>
+            </article>
+          `;
+        })
+        .join('')}
+
+      ${activeExam.trueFalse
+        .map((q, idx) => {
+          const detail = submittedResult.tfDetails[idx];
+          return `
+            <article class="q-card">
+              <div class="q-header">
+                <div class="q-tags">
+                  <span class="q-number">Phần II • Câu ${idx + 1} (Đề cương: Câu ${q.number})</span>
+                  <span class="badge ${detail.correctCount === 4 ? 'badge-ready' : 'badge-part'}">
+                    Đúng ${detail.correctCount}/4 ý • +${formatScore(detail.points)}đ
+                  </span>
+                </div>
+                <button class="btn btn-sm" data-action="open-scan" data-page="${q.page}">
+                  ${icon('image')} Trang ${q.page}
+                </button>
+              </div>
+
+              <div class="passage-box">
+                <div>${escapeHtml(q.passageSummary)}</div>
+                <div class="passage-source">Nguồn: ${escapeHtml(q.source)}</div>
+              </div>
+
+              ${q.timeline ? renderTimelineDiagram(q.timeline) : ''}
+
+              <div class="tf-list">
+                ${q.statements
+                  .map((st, sIdx) => {
+                    const res = detail.statementResults[sIdx];
+                    const rowCls = res.isCorrect ? 'tf-row is-correct' : 'tf-row is-wrong';
+                    return `
+                      <div class="${rowCls}">
+                        <div class="tf-main">
+                          <div class="tf-text">
+                            <span class="tf-key">${st.key})</span> ${escapeHtml(st.text)}
+                          </div>
+                          <div class="tf-controls">
+                            <span class="badge ${res.isCorrect ? 'badge-ready' : 'badge-soon'}">
+                              Bạn chọn: ${res.chosen === undefined ? 'Bỏ trống' : res.chosen ? 'Đúng' : 'Sai'} • Đáp án: ${st.answer ? 'Đúng' : 'Sai'}
+                            </span>
+                          </div>
+                        </div>
+                        <div class="tf-explain">${escapeHtml(st.explanation)}</div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </article>
+          `;
+        })
+        .join('')}
+
+      ${
+        activeExam.essays.length > 0
+          ? activeExam.essays
+              .map((q, idx) => {
+                const selfRubricChecks = responses.essayRubricChecks?.[q.id] || {};
+                const currentSelfScore = responses.essaySelfScores?.[q.id] ?? 0;
+                return `
+                  <article class="q-card">
+                    <div class="q-header">
+                      <div class="q-tags">
+                        <span class="q-number">Phần III • Tự luận ${idx + 1}</span>
+                        <span class="badge badge-part">Tự chấm: ${formatScore(currentSelfScore)} / ${formatScore(activeExam.preset.essayPointsEach)}đ</span>
+                      </div>
+                      <button class="btn btn-sm" data-action="open-scan" data-page="8">${icon('image')} Trang 8</button>
+                    </div>
+                    <p class="q-prompt">${escapeHtml(q.title)}</p>
+
+                    <div class="passage-box">
+                      <strong>Bài làm của bạn:</strong>
+                      <div style="margin-top:4px;white-space:pre-wrap;">${escapeHtml(responses.essayTexts[q.id] || '(Chưa nhập nội dung)')}</div>
+                    </div>
+
+                    <div style="font-size:13.5px;font-weight:700;margin-bottom:6px;">Tick các ý bạn đã làm đúng để tính điểm Phần III:</div>
+                    <div class="rubric-list">
+                      ${q.rubric
+                        .map((r, rIdx) => {
+                          const checked = Boolean(selfRubricChecks[rIdx]);
+                          return `
+                            <label class="rubric-item" style="cursor:pointer;display:block;">
+                              <div class="rubric-head">
+                                <span>
+                                  <input
+                                    type="checkbox"
+                                    data-action="toggle-essay-rubric"
+                                    data-qid="${q.id}"
+                                    data-ridx="${rIdx}"
+                                    ${checked ? 'checked' : ''}
+                                  />
+                                  ${escapeHtml(r.label)}
+                                </span>
+                                <span class="rubric-pts">+${formatScore(r.points)}đ</span>
+                              </div>
+                              <div>${escapeHtml(r.detail)}</div>
+                            </label>
+                          `;
+                        })
+                        .join('')}
+                    </div>
+                  </article>
+                `;
+              })
+              .join('')
+          : ''
+      }
+    </div>
+  `;
+}
