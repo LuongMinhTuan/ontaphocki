@@ -3,8 +3,12 @@ import { HISTORY_MCQ, HISTORY_TRUE_FALSE, HISTORY_ESSAYS } from '../data/history
 import { escapeHtml, formatScore } from './components.js';
 import { icon } from './icons.js';
 
-export function renderHubView(appState) {
-  const mcqDone = Object.keys(appState.practice.mcqAnswers).length;
+export function renderHubView(appState, uiState) {
+  const mcqAnswered = Object.values(appState.practice.mcqAnswers);
+  const mcqDone = mcqAnswered.length;
+  const mcqCorrect = mcqAnswered.filter((v) => v.isCorrect).length;
+  const accuracy = mcqDone > 0 ? Math.round((mcqCorrect / mcqDone) * 100) : 0;
+
   const tfDone = Object.keys(appState.practice.tfAnswers).filter((id) => {
     const ans = appState.practice.tfAnswers[id];
     return ans && Object.keys(ans).length === 4;
@@ -15,14 +19,19 @@ export function renderHubView(appState) {
   const completedItems = mcqDone + tfDone + essayDone;
   const pct = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
 
+  const bestExam =
+    appState.examHistory.length > 0
+      ? Math.max(...appState.examHistory.map((e) => Number(e.totalScore || 0)))
+      : null;
+
   return `
     <section class="hero">
       <div>
-        <div class="hero-badge">Chương trình GDPT 2018 • Chuẩn cấu trúc Bộ GD&amp;ĐT</div>
+        <div class="hero-badge">${icon('sparkles')} Chương trình GDPT 2018 • Chuẩn cấu trúc Bộ GD&amp;ĐT</div>
         <h1>Cổng Ôn Tập &amp; Thi Thử Học Kì</h1>
         <p>
-          Hệ thống ôn luyện theo đề cương thực tế và định dạng đề thi mới của Bộ Giáo dục &amp; Đào tạo:
-          trắc nghiệm 4 lựa chọn, trắc nghiệm Đúng/Sai tính điểm lũy tiến và tự luận kèm barem chấm điểm.
+          Luyện tập theo đề cương thực tế và mô phỏng phòng thi chuẩn Bộ Giáo dục &amp; Đào tạo:
+          trắc nghiệm 4 lựa chọn, Đúng/Sai tính điểm lũy tiến và tự luận kèm barem chấm chi tiết.
         </p>
       </div>
       <div class="hero-actions">
@@ -35,16 +44,46 @@ export function renderHubView(appState) {
       </div>
     </section>
 
+    <section class="stats-strip" aria-label="Thống kê nhanh">
+      <div class="stat-tile">
+        <div class="stat-tile-label">Tiến độ đề cương</div>
+        <div class="stat-tile-val">${pct}%</div>
+        <div class="stat-tile-sub">${completedItems}/${totalItems} câu &amp; chuyên đề</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-label">Độ chính xác TN</div>
+        <div class="stat-tile-val">${mcqDone > 0 ? `${accuracy}%` : '—'}</div>
+        <div class="stat-tile-sub">${mcqCorrect}/${mcqDone} câu đúng</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-label">Cần ôn lại</div>
+        <div class="stat-tile-val">${appState.wrongBank.length}</div>
+        <div class="stat-tile-sub">
+          ${
+            appState.wrongBank.length > 0
+              ? `<button class="btn btn-sm btn-amber-soft" style="margin-top:4px;" data-action="practice-wrong">Luyện ngay</button>`
+              : 'Chưa có câu sai/đánh dấu'
+          }
+        </div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-label">Điểm thi cao nhất</div>
+        <div class="stat-tile-val">${bestExam !== null ? `${formatScore(bestExam)}/10` : '—'}</div>
+        <div class="stat-tile-sub">${appState.examHistory.length} lượt thi thử</div>
+      </div>
+    </section>
+
     <div class="section-header">
       <div>
         <h2 class="section-title">Danh sách môn học</h2>
-        <p class="section-sub">Hiện đã hoàn thiện dữ liệu môn Lịch sử 11 từ đề cương gốc; các môn còn lại đã sẵn sàng khung cấu trúc.</p>
+        <p class="section-sub">Hiện đã hoàn thiện dữ liệu môn Lịch sử 11 từ 8 trang đề cương; các môn còn lại đang sẵn sàng khung cấu trúc.</p>
       </div>
     </div>
 
     <div class="subjects-grid">
       ${SUBJECTS.map((sub) => {
         const isReady = sub.status === 'ready';
+        const isExpanded = uiState.expandedSoonSubject === sub.id;
         return `
           <article class="subject-card accent-${sub.accent} ${sub.status}">
             <div class="subject-top">
@@ -63,7 +102,7 @@ export function renderHubView(appState) {
 
             <div class="subject-meta">
               <div><strong>${escapeHtml(sub.statsSummary)}</strong></div>
-              <div style="margin-top:4px;">${escapeHtml(sub.moetStructure.note)}</div>
+              ${isExpanded || isReady ? `<div style="margin-top:5px;">${escapeHtml(sub.moetStructure.note)}</div>` : ''}
             </div>
 
             ${
@@ -71,8 +110,8 @@ export function renderHubView(appState) {
                 ? `
               <div class="progress-wrap">
                 <div class="progress-row">
-                  <span>Tiến độ đề cương</span>
-                  <span>${completedItems}/${totalItems} mục (${pct}%)</span>
+                  <span>Tiến độ hoàn thành</span>
+                  <span>${completedItems}/${totalItems} (${pct}%)</span>
                 </div>
                 <div class="progress-track">
                   <div class="progress-fill" style="width:${pct}%"></div>
@@ -86,7 +125,9 @@ export function renderHubView(appState) {
             `
                 : `
               <div class="subject-actions">
-                <button class="btn btn-sm" disabled>Chờ bổ sung đề cương</button>
+                <button class="btn btn-sm" data-action="toggle-soon-info" data-subid="${sub.id}">
+                  ${isExpanded ? 'Ẩn cấu trúc Bộ GD&ĐT' : 'Xem cấu trúc Bộ GD&ĐT'}
+                </button>
               </div>
             `
             }
@@ -97,7 +138,7 @@ export function renderHubView(appState) {
 
     <div class="section-header">
       <div>
-        <h2 class="section-title">Cấu trúc đề thi chuẩn Bộ GD&amp;ĐT (Áp dụng từ 2025)</h2>
+        <h2 class="section-title">Cấu trúc đề thi chuẩn Bộ GD&amp;ĐT (Từ 2025)</h2>
         <p class="section-sub">Quy chuẩn thang điểm và định dạng đang tích hợp trong phòng thi thử Lịch sử 11.</p>
       </div>
     </div>
@@ -109,7 +150,7 @@ export function renderHubView(appState) {
         <ul class="knowledge-list">
           <li><strong>Phần I (3,0 điểm):</strong> 12 câu Trắc nghiệm 4 lựa chọn (0,25đ/câu).</li>
           <li><strong>Phần II (4,0 điểm):</strong> 4 câu Đúng - Sai, mỗi câu 4 ý a, b, c, d (tối đa 1,0đ/câu).</li>
-          <li><strong>Phần III (3,0 điểm):</strong> 2 câu Tự luận kèm gợi ý dàn ý &amp; barem tự chấm.</li>
+          <li><strong>Phần III (3,0 điểm):</strong> 2 câu Tự luận kèm dàn ý &amp; barem tự chấm điểm.</li>
         </ul>
       </div>
 
@@ -128,7 +169,6 @@ export function renderHubView(appState) {
       <div>
         <h2 class="section-title">Lịch sử thi thử gần đây</h2>
       </div>
-      ${appState.wrongBank.length > 0 ? `<button class="btn btn-sm btn-amber-soft" data-action="practice-wrong">Ôn lại ${appState.wrongBank.length} câu làm sai</button>` : ''}
     </div>
 
     ${
@@ -157,7 +197,7 @@ export function renderHubView(appState) {
                 <td>${formatScore(item.mcqScore)} / ${formatScore(item.mcqMax)}</td>
                 <td>${formatScore(item.tfScore)} / ${formatScore(item.tfMax)}</td>
                 <td>${item.essayMax > 0 ? `${formatScore(item.essayScore)} / ${formatScore(item.essayMax)}` : '—'}</td>
-                <td><strong>${formatScore(item.totalScore)} / 10</strong></td>
+                <td><span class="badge ${item.totalScore >= 8 ? 'badge-ready' : item.totalScore >= 5 ? 'badge-part' : 'badge-danger'}">${formatScore(item.totalScore)} / 10</span></td>
               </tr>
             `
               )

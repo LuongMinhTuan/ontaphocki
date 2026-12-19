@@ -1,18 +1,19 @@
 /**
- * Lưu trữ tiến độ ôn tập, câu làm sai, tự đánh giá tự luận và lịch sử thi thử trong localStorage.
+ * Lưu trữ tiến độ ôn tập, câu làm sai, tự đánh giá tự luận, giao diện sáng/tối và lịch sử thi thử trong localStorage.
  */
 
 const STORAGE_KEY = 'ontaphocki_v1_state';
 
 function createDefaultState() {
   return {
+    theme: 'light',
     practice: {
-      mcqAnswers: {}, // { [id]: { chosen: number, isCorrect: boolean } }
-      tfAnswers: {},  // { [id]: { a?: boolean, b?: boolean, c?: boolean, d?: boolean } }
-      essayRatings: {} // { [id]: 'mastered' | 'review' }
+      mcqAnswers: {},
+      tfAnswers: {},
+      essayRatings: {}
     },
-    wrongBank: [], // Array of question IDs
-    examHistory: [] // Array of past exam summaries
+    wrongBank: [],
+    examHistory: []
   };
 }
 
@@ -22,6 +23,7 @@ export function loadState() {
     if (!raw) return createDefaultState();
     const parsed = JSON.parse(raw);
     return {
+      theme: parsed?.theme === 'dark' ? 'dark' : 'light',
       practice: {
         mcqAnswers: parsed?.practice?.mcqAnswers || {},
         tfAnswers: parsed?.practice?.tfAnswers || {},

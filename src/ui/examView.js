@@ -1,4 +1,4 @@
-import { EXAM_PRESETS, calculateMoetTrueFalseScore } from '../engine/exam.js';
+import { EXAM_PRESETS } from '../engine/exam.js';
 import {
   escapeHtml,
   formatScore,
@@ -68,7 +68,7 @@ function renderExamSetup(examState) {
           Trộn ngẫu nhiên thứ tự phương án A, B, C, D (tránh học vẹt vị trí đáp án)
         </label>
         <div style="font-size:13px;color:var(--text-soft);margin-top:4px;">
-          Đề thi sẽ tự động rút câu hỏi cân đối theo cả 3 chuyên đề của đề cương.
+          Đề thi tự động rút câu hỏi cân đối từ cả 3 chuyên đề của đề cương.
         </div>
       </div>
 
@@ -102,9 +102,24 @@ function renderExamTaking(examState) {
       <button class="btn btn-sm" data-action="cancel-exam">Thoát phòng thi</button>
     </div>
 
+    <div class="mobile-exam-bar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="badge ${isLowTime ? 'badge-danger' : 'badge-part'}" style="font-size:13.5px;padding:5px 10px;">
+          ${icon('clock')} <span id="mobile-exam-timer">${formatTime(secondsLeft)}</span>
+        </span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--text-muted);">
+          ${answeredMcq + answeredTf}/${totalObjective} câu
+        </span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm" data-action="scroll-to" data-target="exam-sidebar-box">Phiếu câu</button>
+        <button class="btn btn-sm btn-primary" data-action="submit-exam">Nộp bài</button>
+      </div>
+    </div>
+
     <div class="exam-layout">
       <div class="questions-stack">
-        <div class="card" style="background:#fffcf5;border-color:#fde68a;">
+        <div class="passage-box" style="margin-bottom:0;">
           <strong>Phần I. Trắc nghiệm nhiều phương án lựa chọn (${formatScore(activeExam.mcqs.length * activeExam.preset.mcqPointsEach)} điểm)</strong>
           <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">
             Mỗi câu chọn 1 phương án đúng nhất (${formatScore(activeExam.preset.mcqPointsEach)} điểm/câu).
@@ -155,7 +170,7 @@ function renderExamTaking(examState) {
           })
           .join('')}
 
-        <div class="card" style="background:#fffcf5;border-color:#fde68a;margin-top:8px;">
+        <div class="passage-box" style="margin-top:8px;margin-bottom:0;">
           <strong>Phần II. Trắc nghiệm Đúng - Sai (${formatScore(activeExam.trueFalse.length * activeExam.preset.tfPointsMaxEach)} điểm)</strong>
           <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">
             Chấm lũy tiến chuẩn Bộ GD&amp;ĐT: đúng 1 ý (0,1đ) • 2 ý (0,25đ) • 3 ý (0,5đ) • 4 ý (1,0đ).
@@ -233,7 +248,7 @@ function renderExamTaking(examState) {
         ${
           activeExam.essays.length > 0
             ? `
-          <div class="card" style="background:#fffcf5;border-color:#fde68a;margin-top:8px;">
+          <div class="passage-box" style="margin-top:8px;margin-bottom:0;">
             <strong>Phần III. Tự luận (${formatScore(activeExam.essays.length * activeExam.preset.essayPointsEach)} điểm)</strong>
             <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">
               Trình bày ngắn gọn ý chính; sau khi nộp bài bạn sẽ đối chiếu với barem chuẩn để tự chấm điểm phần này.
@@ -266,7 +281,7 @@ function renderExamTaking(examState) {
         }
       </div>
 
-      <aside class="exam-sidebar">
+      <aside class="exam-sidebar" id="exam-sidebar-box">
         <div class="timer-box ${isLowTime ? 'low-time' : ''}">
           <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;">
             ${icon('clock')} Thời gian còn lại
@@ -325,19 +340,46 @@ function renderExamTaking(examState) {
 
 function renderExamResult(examState) {
   const { activeExam, responses, submittedResult } = examState;
+  const radius = 40;
+  const circumference = 2 * Math.PI * radius;
+  const ratio = Math.max(0, Math.min(1, submittedResult.totalScore / 10));
+  const dashOffset = circumference * (1 - ratio);
 
   return `
     <div class="score-hero">
-      <div>
-        <div style="font-size:13px;color:#cbd5e1;font-weight:600;">KẾT QUẢ THI THỬ • ${escapeHtml(activeExam.preset.name)}</div>
-        <div class="score-big">${formatScore(submittedResult.totalScore)} <span style="font-size:20px;color:#e2e8f0;">/ 10 điểm</span></div>
-        ${
-          submittedResult.essayMax > 0
-            ? `<div style="font-size:12.5px;color:#fde68a;margin-top:6px;">
-                Điểm khách quan tự động: <strong>${formatScore(submittedResult.objectiveScore)}/${formatScore(submittedResult.mcqMax + submittedResult.tfMax)}đ</strong> • Hãy tự chấm Phần Tự luận ở bên dưới để cập nhật tổng điểm.
-               </div>`
-            : ''
-        }
+      <div class="score-gauge-wrap">
+        <div class="score-ring">
+          <svg width="96" height="96" viewBox="0 0 96 96">
+            <circle cx="48" cy="48" r="${radius}" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="8" />
+            <circle
+              cx="48"
+              cy="48"
+              r="${radius}"
+              fill="none"
+              stroke="#fbbf24"
+              stroke-width="8"
+              stroke-linecap="round"
+              stroke-dasharray="${circumference}"
+              stroke-dashoffset="${dashOffset}"
+            />
+          </svg>
+          <div class="score-ring-text">
+            <div class="score-big">${formatScore(submittedResult.totalScore)}</div>
+            <div style="font-size:11px;color:#cbd5e1;">/ 10 điểm</div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12.5px;color:#fde68a;font-weight:700;">KẾT QUẢ THI THỬ</div>
+          <div style="font-size:17px;font-weight:700;margin-top:2px;">${escapeHtml(activeExam.preset.name)}</div>
+          ${
+            submittedResult.essayMax > 0
+              ? `<div style="font-size:12.5px;color:#cbd5e1;margin-top:4px;">
+                  Điểm khách quan: <strong>${formatScore(submittedResult.objectiveScore)}/${formatScore(submittedResult.mcqMax + submittedResult.tfMax)}đ</strong> • Hãy tự chấm Phần Tự luận bên dưới.
+                 </div>`
+              : ''
+          }
+        </div>
       </div>
 
       <div class="score-breakdown">
@@ -383,7 +425,7 @@ function renderExamResult(examState) {
               <div class="q-header">
                 <div class="q-tags">
                   <span class="q-number">Phần I • Câu ${idx + 1} (Đề cương: Câu ${q.number})</span>
-                  <span class="badge ${detail.isCorrect ? 'badge-ready' : 'badge-soon'}">
+                  <span class="badge ${detail.isCorrect ? 'badge-ready' : 'badge-danger'}">
                     ${detail.isCorrect ? `+${formatScore(detail.points)}đ` : '0đ'}
                   </span>
                 </div>
@@ -425,7 +467,7 @@ function renderExamResult(examState) {
               <div class="q-header">
                 <div class="q-tags">
                   <span class="q-number">Phần II • Câu ${idx + 1} (Đề cương: Câu ${q.number})</span>
-                  <span class="badge ${detail.correctCount === 4 ? 'badge-ready' : 'badge-part'}">
+                  <span class="badge ${detail.correctCount === 4 ? 'badge-ready' : detail.correctCount > 0 ? 'badge-part' : 'badge-danger'}">
                     Đúng ${detail.correctCount}/4 ý • +${formatScore(detail.points)}đ
                   </span>
                 </div>
@@ -453,7 +495,7 @@ function renderExamResult(examState) {
                             <span class="tf-key">${st.key})</span> ${escapeHtml(st.text)}
                           </div>
                           <div class="tf-controls">
-                            <span class="badge ${res.isCorrect ? 'badge-ready' : 'badge-soon'}">
+                            <span class="badge ${res.isCorrect ? 'badge-ready' : 'badge-danger'}">
                               Bạn chọn: ${res.chosen === undefined ? 'Bỏ trống' : res.chosen ? 'Đúng' : 'Sai'} • Đáp án: ${st.answer ? 'Đúng' : 'Sai'}
                             </span>
                           </div>

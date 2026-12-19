@@ -2,14 +2,52 @@ import { KNOWLEDGE_MODULES, HISTORY_ESSAYS } from '../data/history11.js';
 import { escapeHtml, formatScore } from './components.js';
 import { icon } from './icons.js';
 
+const KEY_BATTLES = [
+  {
+    year: '938',
+    event: 'Chiến thắng Bạch Đằng',
+    leader: 'Ngô Quyền',
+    enemy: 'Quân Nam Hán',
+    note: 'Cắm cọc lợi dụng thủy triều; mở ra thời kì độc lập, tự chủ lâu dài.'
+  },
+  {
+    year: '1075–1077',
+    event: 'Kháng chiến chống Tống (Như Nguyệt)',
+    leader: 'Lý Thường Kiệt',
+    enemy: 'Quân Tống',
+    note: '“Tiên phát chế nhân” (1075), phòng tuyến sông Như Nguyệt (1077), chủ động giảng hòa.'
+  },
+  {
+    year: '1287–1288',
+    event: 'Kháng chiến chống Nguyên (lần 3)',
+    leader: 'Trần Quốc Tuấn',
+    enemy: 'Quân Nguyên',
+    note: '“Vườn không nhà trống”, Vân Đồn (2/1288), Bạch Đằng diệt cánh quân Ô Mã Nhi (4/1288).'
+  },
+  {
+    year: '1785',
+    event: 'Trận Rạch Gầm – Xoài Mút',
+    leader: 'Nguyễn Huệ',
+    enemy: 'Quân Xiêm',
+    note: 'Đánh tan quân Xiêm từ hướng Tây Nam.'
+  },
+  {
+    year: '1789',
+    event: 'Trận Ngọc Hồi – Đống Đa',
+    leader: 'Quang Trung (Nguyễn Huệ)',
+    enemy: 'Quân Thanh',
+    note: 'Hành quân thần tốc, đại phá 29 vạn quân Thanh.'
+  }
+];
+
 export function renderKnowledgeView() {
   return `
     <div class="section-header">
       <div>
         <h2 class="section-title">Hệ thống Kiến thức Trọng tâm • Lịch sử 11 (Cuối kì I)</h2>
-        <p class="section-sub">Tóm tắt cô đọng theo 3 chuyên đề lớn trong đề cương và 3 câu Tự luận trọng tâm.</p>
+        <p class="section-sub">Tóm tắt cô đọng 3 chuyên đề lớn, bảng so sánh trận quyết chiến và 3 chuyên đề Tự luận.</p>
       </div>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-sm btn-primary" data-action="go" data-view="practice">${icon('book')} Làm bài tập ngay</button>
         <button class="btn btn-sm btn-amber-soft" data-action="go" data-view="exam">${icon('clipboard')} Thi thử</button>
       </div>
@@ -24,7 +62,7 @@ export function renderKnowledgeView() {
             ${mod.highlights
               .map(
                 (hl) => `
-              <div style="background:var(--surface-muted);border-radius:10px;padding:13px 15px;">
+              <div style="background:var(--surface-muted);border-radius:11px;padding:14px 16px;">
                 <strong style="font-size:14.5px;">${escapeHtml(hl.heading)}</strong>
                 <ul class="knowledge-list">
                   ${hl.points.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}
@@ -41,7 +79,40 @@ export function renderKnowledgeView() {
 
     <div class="section-header">
       <div>
-        <h3 class="section-title">Bảng tổng hợp 3 chuyên đề Tự luận (Phần III • 3,0 điểm)</h3>
+        <h3 class="section-title">Bảng tổng hợp các trận quyết chiến chiến lược tiêu biểu</h3>
+      </div>
+    </div>
+
+    <div class="card" style="overflow-x:auto;margin-bottom:28px;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Thời gian</th>
+            <th>Sự kiện / Trận quyết chiến</th>
+            <th>Người lãnh đạo</th>
+            <th>Đối tượng</th>
+            <th>Điểm nhấn chiến lược &amp; Ý nghĩa</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${KEY_BATTLES.map(
+            (b) => `
+            <tr>
+              <td><strong>${escapeHtml(b.year)}</strong></td>
+              <td>${escapeHtml(b.event)}</td>
+              <td>${escapeHtml(b.leader)}</td>
+              <td>${escapeHtml(b.enemy)}</td>
+              <td>${escapeHtml(b.note)}</td>
+            </tr>
+          `
+          ).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-header">
+      <div>
+        <h3 class="section-title">3 Chuyên đề Tự luận trọng tâm (Phần III • 3,0 điểm)</h3>
       </div>
       <button class="btn btn-sm" data-action="open-scan" data-page="8">${icon('image')} Xem trang 8 gốc</button>
     </div>
@@ -75,14 +146,15 @@ export function renderKnowledgeView() {
     </div>
 
     <div class="card">
-      <h3 style="margin:0 0 8px;font-size:16.5px;">Thư viện ảnh gốc Đề cương (8 trang từ Camera.zip)</h3>
-      <p style="margin:0 0 12px;font-size:13.5px;color:var(--text-soft);">Bấm vào từng trang để kiểm tra nguyên văn câu hỏi và hình ảnh sơ đồ.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <h3 style="margin:0 0 8px;font-size:16.5px;">Thư viện ảnh Đề cương gốc (8 trang từ Camera.zip)</h3>
+      <p style="margin:0 0 14px;font-size:13.5px;color:var(--text-soft);">Bấm vào từng trang để phóng to và đối chiếu nguyên văn câu hỏi, sơ đồ.</p>
+      <div class="scan-gallery">
         ${[1, 2, 3, 4, 5, 6, 7, 8]
           .map(
             (p) => `
-          <button class="btn btn-sm" data-action="open-scan" data-page="${p}">
-            ${icon('image')} Trang ${p}
+          <button class="scan-thumb" data-action="open-scan" data-page="${p}">
+            <img src="./assets/pages/page-${p}.jpg" alt="Đề cương trang ${p}" loading="lazy" />
+            <span>Trang ${p}</span>
           </button>
         `
           )

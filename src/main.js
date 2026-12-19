@@ -23,14 +23,22 @@ const appRoot = document.getElementById('app');
 
 let persistedState = loadState();
 
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', persistedState.theme || 'light');
+}
+applyTheme();
+
 const uiState = {
   view: 'hub', // 'hub' | 'practice' | 'exam' | 'knowledge'
   modalPage: null,
+  expandedSoonSubject: null,
   practice: {
     partFilter: 'all',
     topicFilter: 'all',
     searchQuery: '',
     revealAll: false,
+    viewMode: 'list', // 'list' | 'focus'
+    focusIndex: 0,
     openEssays: {}
   },
   exam: {
@@ -66,13 +74,21 @@ function startExamTimer() {
       return;
     }
     uiState.exam.secondsLeft -= 1;
+    const formatted = formatTime(uiState.exam.secondsLeft);
+
     const timerEl = document.getElementById('exam-timer-display');
     if (timerEl) {
-      timerEl.textContent = formatTime(uiState.exam.secondsLeft);
+      timerEl.textContent = formatted;
       if (uiState.exam.secondsLeft <= 300) {
         timerEl.closest('.timer-box')?.classList.add('low-time');
       }
     }
+
+    const mobileTimerEl = document.getElementById('mobile-exam-timer');
+    if (mobileTimerEl) {
+      mobileTimerEl.textContent = formatted;
+    }
+
     if (uiState.exam.secondsLeft <= 0) {
       finalizeExamSubmission();
     }
@@ -85,7 +101,6 @@ function finalizeExamSubmission() {
   const result = gradeMockExam(uiState.exam.activeExam, uiState.exam.responses);
   uiState.exam.submittedResult = result;
 
-  // Đưa các câu làm sai vào danh sách cần ôn lại
   for (const d of result.mcqDetails) {
     if (!d.isCorrect) toggleWrongBank(persistedState, d.id, true);
   }
@@ -113,6 +128,8 @@ function finalizeExamSubmission() {
 
 function renderTopbar() {
   const { view } = uiState;
+  const isDark = persistedState.theme === 'dark';
+
   return `
     <header class="topbar">
       <div class="container topbar-inner">
@@ -124,20 +141,31 @@ function renderTopbar() {
           </span>
         </button>
 
-        <nav class="nav-pills" aria-label="Điều hướng chính">
-          <button class="nav-pill ${view === 'hub' ? 'active' : ''}" data-action="go" data-view="hub">
-            ${icon('home')} Môn học
+        <div class="nav-right">
+          <nav class="nav-pills" aria-label="Điều hướng chính">
+            <button class="nav-pill ${view === 'hub' ? 'active' : ''}" data-action="go" data-view="hub">
+              ${icon('home')} Môn học
+            </button>
+            <button class="nav-pill ${view === 'practice' ? 'active' : ''}" data-action="go" data-view="practice">
+              ${icon('book')} Ôn đề cương
+            </button>
+            <button class="nav-pill ${view === 'exam' ? 'active' : ''}" data-action="go" data-view="exam">
+              ${icon('clipboard')} Thi thử
+            </button>
+            <button class="nav-pill ${view === 'knowledge' ? 'active' : ''}" data-action="go" data-view="knowledge">
+              ${icon('layers')} Kiến thức
+            </button>
+          </nav>
+
+          <button
+            class="theme-toggle"
+            data-action="toggle-theme"
+            title="${isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}"
+            aria-label="Đổi giao diện sáng tối"
+          >
+            ${isDark ? icon('sun') : icon('moon')}
           </button>
-          <button class="nav-pill ${view === 'practice' ? 'active' : ''}" data-action="go" data-view="practice">
-            ${icon('book')} Ôn đề cương
-          </button>
-          <button class="nav-pill ${view === 'exam' ? 'active' : ''}" data-action="go" data-view="exam">
-            ${icon('clipboard')} Thi thử
-          </button>
-          <button class="nav-pill ${view === 'knowledge' ? 'active' : ''}" data-action="go" data-view="knowledge">
-            ${icon('layers')} Kiến thức
-          </button>
-        </nav>
+        </div>
       </div>
     </header>
   `;
@@ -145,7 +173,7 @@ function renderTopbar() {
 
 function render() {
   let bodyHtml = '';
-  if (uiState.view === 'hub') bodyHtml = renderHubView(persistedState);
+  if (uiState.view === 'hub') bodyHtml = renderHubView(persistedState, uiState);
   else if (uiState.view === 'practice') bodyHtml = renderPracticeView(persistedState, uiState);
   else if (uiState.view === 'exam') bodyHtml = renderExamView(uiState);
   else if (uiState.view === 'knowledge') bodyHtml = renderKnowledgeView();
@@ -159,11 +187,24 @@ function render() {
   `;
 }
 
-function handleAction(target, event) {
+function handleAction(target) {
   const action = target.dataset.action;
   if (!action) return;
 
   switch (action) {
+    case 'toggle-theme': {
+      persistedState.theme = persistedState.theme === 'dark' ? 'light' : 'dark';
+      saveState(persistedState);
+      applyTheme();
+      render();
+      break;
+    }
+    case 'toggle-soon-info': {
+      const subId = target.dataset.subid;
+      uiState.expandedSoonSubject = uiState.expandedSoonSubject === subId ? null : subId;
+      render();
+      break;
+    }
     case 'go': {
       uiState.view = target.dataset.view;
       render();
@@ -174,6 +215,7 @@ function handleAction(target, event) {
       uiState.view = 'practice';
       uiState.practice.partFilter = 'wrong';
       uiState.practice.topicFilter = 'all';
+      uiState.practice.focusIndex = 0;
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       break;
@@ -190,23 +232,42 @@ function handleAction(target, event) {
     }
     case 'set-part': {
       uiState.practice.partFilter = target.dataset.part;
+      uiState.practice.focusIndex = 0;
       render();
       break;
     }
     case 'set-topic': {
       uiState.practice.topicFilter = target.value;
+      uiState.practice.focusIndex = 0;
       render();
       break;
     }
     case 'set-search': {
       const selStart = target.selectionStart;
       uiState.practice.searchQuery = target.value;
+      uiState.practice.focusIndex = 0;
       render();
       const input = document.querySelector('[data-action="set-search"]');
       if (input) {
         input.focus();
         if (typeof selStart === 'number') input.setSelectionRange(selStart, selStart);
       }
+      break;
+    }
+    case 'toggle-view-mode': {
+      uiState.practice.viewMode = uiState.practice.viewMode === 'focus' ? 'list' : 'focus';
+      uiState.practice.focusIndex = 0;
+      render();
+      break;
+    }
+    case 'focus-prev': {
+      uiState.practice.focusIndex = Math.max(0, uiState.practice.focusIndex - 1);
+      render();
+      break;
+    }
+    case 'focus-next': {
+      uiState.practice.focusIndex += 1;
+      render();
       break;
     }
     case 'toggle-reveal-all': {
@@ -381,7 +442,6 @@ function handleAction(target, event) {
       const newResult = gradeMockExam(uiState.exam.activeExam, uiState.exam.responses);
       uiState.exam.submittedResult = newResult;
 
-      // Cập nhật bản ghi lịch sử mới nhất cho bài thi vừa nộp
       if (persistedState.examHistory.length > 0 && persistedState.examHistory[0].id === uiState.exam.activeExam.id) {
         persistedState.examHistory[0].essayScore = newResult.essayScore;
         persistedState.examHistory[0].totalScore = newResult.totalScore;
@@ -400,14 +460,14 @@ appRoot.addEventListener('click', (event) => {
   const tag = target.tagName;
   if (tag === 'INPUT' && (target.type === 'search' || target.type === 'text')) return;
   if (tag === 'SELECT' || tag === 'TEXTAREA') return;
-  handleAction(target, event);
+  handleAction(target);
 });
 
 appRoot.addEventListener('input', (event) => {
   const target = event.target.closest('[data-action]');
   if (!target) return;
   if (target.dataset.action === 'set-search' || target.dataset.action === 'exam-essay-input') {
-    handleAction(target, event);
+    handleAction(target);
   }
 });
 
@@ -419,7 +479,7 @@ appRoot.addEventListener('change', (event) => {
     target.dataset.action === 'toggle-shuffle-options' ||
     target.dataset.action === 'toggle-essay-rubric'
   ) {
-    handleAction(target, event);
+    handleAction(target);
   }
 });
 

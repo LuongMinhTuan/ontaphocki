@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 export function renderPracticeView(appState, uiState) {
-  const { partFilter, topicFilter, searchQuery, revealAll } = uiState.practice;
+  const { partFilter, topicFilter, searchQuery, revealAll, viewMode, focusIndex } = uiState.practice;
   const wrongSet = new Set(appState.wrongBank);
   const query = searchQuery.trim().toLowerCase();
 
@@ -41,6 +41,15 @@ export function renderPracticeView(appState, uiState) {
     ? HISTORY_ESSAYS.filter((q) => matchesTopicAndQuery(q, [q.title, ...q.sampleOutline]))
     : [];
 
+  const combinedItems = [
+    ...filteredMcq.map((item) => ({ kind: 'mcq', item })),
+    ...filteredTf.map((item) => ({ kind: 'tf', item })),
+    ...filteredEssay.map((item) => ({ kind: 'essay', item }))
+  ];
+
+  const safeFocusIndex =
+    combinedItems.length > 0 ? Math.max(0, Math.min(focusIndex, combinedItems.length - 1)) : 0;
+
   const mcqAnsweredCount = Object.keys(appState.practice.mcqAnswers).length;
   const mcqCorrectCount = Object.values(appState.practice.mcqAnswers).filter((v) => v.isCorrect).length;
 
@@ -54,8 +63,11 @@ export function renderPracticeView(appState, uiState) {
         </p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-sm ${revealAll ? 'btn-primary' : ''}" data-action="toggle-reveal-all">
-          ${revealAll ? 'Đang hiện tất cả đáp án' : 'Hiện nhanh đáp án'}
+        <button class="btn btn-sm ${viewMode === 'focus' ? 'btn-primary' : ''}" data-action="toggle-view-mode">
+          ${viewMode === 'focus' ? 'Đang xem: Từng câu' : 'Chế độ từng câu'}
+        </button>
+        <button class="btn btn-sm ${revealAll ? 'btn-amber-soft' : ''}" data-action="toggle-reveal-all">
+          ${revealAll ? 'Đang hiện đáp án' : 'Hiện nhanh đáp án'}
         </button>
         <button class="btn btn-sm" data-action="reset-practice">Làm lại từ đầu</button>
       </div>
@@ -100,11 +112,52 @@ export function renderPracticeView(appState, uiState) {
     </div>
 
     ${
-      filteredMcq.length === 0 && filteredTf.length === 0 && filteredEssay.length === 0
+      combinedItems.length === 0
         ? `<div class="empty-state">Không có câu hỏi nào phù hợp với bộ lọc hiện tại.</div>`
-        : ''
+        : viewMode === 'focus'
+          ? renderFocusMode(combinedItems, safeFocusIndex, appState, uiState, revealAll)
+          : renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiState, revealAll)
     }
+  `;
+}
 
+function renderFocusMode(combinedItems, focusIndex, appState, uiState, revealAll) {
+  const current = combinedItems[focusIndex];
+  const pct = Math.round(((focusIndex + 1) / combinedItems.length) * 100);
+
+  let cardHtml = '';
+  if (current.kind === 'mcq') cardHtml = renderMcqCard(current.item, appState, revealAll);
+  else if (current.kind === 'tf') cardHtml = renderTfCard(current.item, appState, revealAll);
+  else cardHtml = renderEssayStudyCard(current.item, appState, uiState);
+
+  return `
+    <div class="focus-toolbar">
+      <div style="flex:1;min-width:180px;">
+        <div class="progress-row" style="margin-bottom:5px;">
+          <span>Mục <strong>${focusIndex + 1}</strong> / ${combinedItems.length}</span>
+          <span>${pct}%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${pct}%"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-sm" data-action="focus-prev" ${focusIndex <= 0 ? 'disabled' : ''}>
+          ${icon('chevronLeft')} Câu trước
+        </button>
+        <button class="btn btn-sm btn-primary" data-action="focus-next" ${focusIndex >= combinedItems.length - 1 ? 'disabled' : ''}>
+          Câu tiếp ${icon('chevronRight')}
+        </button>
+      </div>
+    </div>
+
+    ${cardHtml}
+  `;
+}
+
+function renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiState, revealAll) {
+  return `
     ${
       filteredMcq.length > 0
         ? `
@@ -127,7 +180,7 @@ export function renderPracticeView(appState, uiState) {
       <div class="section-header">
         <div>
           <h3 class="section-title" style="font-size:16.5px;">II. Trắc nghiệm Đúng - Sai (4,0 điểm • Chuẩn chấm lũy tiến Bộ GD&amp;ĐT)</h3>
-          <p class="section-sub">Đúng 1 ý: 0,10đ • 2 ý: 0,25đ • 3 ý: 0,50đ • 4 ý: 1,00đ. Bấm “Trang đề gốc” để xem nguyên văn ảnh chụp.</p>
+          <p class="section-sub">Đúng 1 ý: 0,10đ • 2 ý: 0,25đ • 3 ý: 0,50đ • 4 ý: 1,00đ. Bấm “Trang X” để xem nguyên văn ảnh chụp.</p>
         </div>
       </div>
       <div class="questions-stack" style="margin-bottom:28px;">
