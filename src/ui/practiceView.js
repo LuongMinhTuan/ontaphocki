@@ -1,12 +1,12 @@
-import { HISTORY_TOPICS } from '../data/subjects.js';
-import { HISTORY_MCQ, HISTORY_TRUE_FALSE, HISTORY_ESSAYS } from '../data/history11.js';
+import { getSubjectData, getQuestionPage } from '../data/catalog.js';
 import { calculateMoetTrueFalseScore } from '../engine/exam.js';
-import { escapeHtml, getTopicLabel, getMcqPage, renderTimelineDiagram, formatScore } from './components.js';
+import { escapeHtml, getTopicLabel, renderTimelineDiagram, formatScore } from './components.js';
 import { icon } from './icons.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 export function renderPracticeView(appState, uiState) {
+  const subjectData = getSubjectData(uiState.currentSubjectId);
   const { partFilter, topicFilter, searchQuery, revealAll, viewMode, focusIndex } = uiState.practice;
   const wrongSet = new Set(appState.wrongBank);
   const query = searchQuery.trim().toLowerCase();
@@ -23,11 +23,11 @@ export function renderPracticeView(appState, uiState) {
   const showEssay = partFilter === 'all' || partFilter === 'essay';
 
   const filteredMcq = showMcq
-    ? HISTORY_MCQ.filter((q) => matchesTopicAndQuery(q, [q.question, ...q.options, `câu ${q.number}`]))
+    ? subjectData.mcqs.filter((q) => matchesTopicAndQuery(q, [q.question, ...q.options, `câu ${q.number}`]))
     : [];
 
   const filteredTf = showTf
-    ? HISTORY_TRUE_FALSE.filter((q) =>
+    ? subjectData.trueFalse.filter((q) =>
         matchesTopicAndQuery(q, [
           q.passageSummary,
           q.source,
@@ -38,7 +38,7 @@ export function renderPracticeView(appState, uiState) {
     : [];
 
   const filteredEssay = showEssay
-    ? HISTORY_ESSAYS.filter((q) => matchesTopicAndQuery(q, [q.title, ...q.sampleOutline]))
+    ? subjectData.essays.filter((q) => matchesTopicAndQuery(q, [q.title, ...q.sampleOutline]))
     : [];
 
   const combinedItems = [
@@ -50,16 +50,19 @@ export function renderPracticeView(appState, uiState) {
   const safeFocusIndex =
     combinedItems.length > 0 ? Math.max(0, Math.min(focusIndex, combinedItems.length - 1)) : 0;
 
-  const mcqAnsweredCount = Object.keys(appState.practice.mcqAnswers).length;
-  const mcqCorrectCount = Object.values(appState.practice.mcqAnswers).filter((v) => v.isCorrect).length;
+  const mcqAnsweredCount = subjectData.mcqs.filter((q) => appState.practice.mcqAnswers[q.id] !== undefined).length;
+  const mcqCorrectCount = subjectData.mcqs.filter((q) => appState.practice.mcqAnswers[q.id]?.isCorrect).length;
+  const wrongCountInSubject =
+    subjectData.mcqs.filter((q) => wrongSet.has(q.id)).length +
+    subjectData.trueFalse.filter((q) => wrongSet.has(q.id)).length;
 
   return `
     <div class="section-header">
       <div>
-        <h2 class="section-title">Ôn tập Đề cương Cuối kì I • Lịch sử 11</h2>
+        <h2 class="section-title">Ôn tập Đề cương ${escapeHtml(subjectData.termLabel)} • ${escapeHtml(subjectData.name)}</h2>
         <p class="section-sub">
-          Đã trả lời ${mcqAnsweredCount}/${HISTORY_MCQ.length} câu Trắc nghiệm (${mcqCorrectCount} đúng) •
-          ${appState.wrongBank.length} câu cần ôn lại.
+          Đã trả lời ${mcqAnsweredCount}/${subjectData.mcqs.length} câu Trắc nghiệm (${mcqCorrectCount} đúng) •
+          ${wrongCountInSubject} câu cần ôn lại.
         </p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -77,26 +80,26 @@ export function renderPracticeView(appState, uiState) {
       <div class="filter-row">
         <div class="chip-group">
           <button class="chip ${partFilter === 'all' ? 'active' : ''}" data-action="set-part" data-part="all">
-            Tất cả (${HISTORY_MCQ.length + HISTORY_TRUE_FALSE.length + HISTORY_ESSAYS.length})
+            Tất cả (${subjectData.mcqs.length + subjectData.trueFalse.length + subjectData.essays.length})
           </button>
           <button class="chip ${partFilter === 'mcq' ? 'active' : ''}" data-action="set-part" data-part="mcq">
-            Phần I: Trắc nghiệm (${HISTORY_MCQ.length})
+            Phần I: Trắc nghiệm (${subjectData.mcqs.length})
           </button>
           <button class="chip ${partFilter === 'tf' ? 'active' : ''}" data-action="set-part" data-part="tf">
-            Phần II: Đúng - Sai (${HISTORY_TRUE_FALSE.length})
+            Phần II: Đúng - Sai (${subjectData.trueFalse.length})
           </button>
           <button class="chip ${partFilter === 'essay' ? 'active' : ''}" data-action="set-part" data-part="essay">
-            Phần III: Tự luận (${HISTORY_ESSAYS.length})
+            Phần III: Tự luận (${subjectData.essays.length})
           </button>
           <button class="chip ${partFilter === 'wrong' ? 'active' : ''}" data-action="set-part" data-part="wrong">
-            Cần ôn lại (${appState.wrongBank.length})
+            Cần ôn lại (${wrongCountInSubject})
           </button>
         </div>
       </div>
 
       <div class="filter-row">
         <select class="select-input" data-action="set-topic" aria-label="Lọc theo chuyên đề">
-          ${HISTORY_TOPICS.map(
+          ${subjectData.topics.map(
             (t) => `<option value="${t.id}" ${topicFilter === t.id ? 'selected' : ''}>${escapeHtml(t.label)}</option>`
           ).join('')}
         </select>
@@ -115,20 +118,20 @@ export function renderPracticeView(appState, uiState) {
       combinedItems.length === 0
         ? `<div class="empty-state">Không có câu hỏi nào phù hợp với bộ lọc hiện tại.</div>`
         : viewMode === 'focus'
-          ? renderFocusMode(combinedItems, safeFocusIndex, appState, uiState, revealAll)
-          : renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiState, revealAll)
+          ? renderFocusMode(combinedItems, safeFocusIndex, appState, uiState, revealAll, subjectData)
+          : renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiState, revealAll, subjectData)
     }
   `;
 }
 
-function renderFocusMode(combinedItems, focusIndex, appState, uiState, revealAll) {
+function renderFocusMode(combinedItems, focusIndex, appState, uiState, revealAll, subjectData) {
   const current = combinedItems[focusIndex];
   const pct = Math.round(((focusIndex + 1) / combinedItems.length) * 100);
 
   let cardHtml = '';
-  if (current.kind === 'mcq') cardHtml = renderMcqCard(current.item, appState, revealAll);
-  else if (current.kind === 'tf') cardHtml = renderTfCard(current.item, appState, revealAll);
-  else cardHtml = renderEssayStudyCard(current.item, appState, uiState);
+  if (current.kind === 'mcq') cardHtml = renderMcqCard(current.item, appState, revealAll, subjectData);
+  else if (current.kind === 'tf') cardHtml = renderTfCard(current.item, appState, revealAll, subjectData);
+  else cardHtml = renderEssayStudyCard(current.item, appState, uiState, subjectData);
 
   return `
     <div class="focus-toolbar">
@@ -156,19 +159,19 @@ function renderFocusMode(combinedItems, focusIndex, appState, uiState, revealAll
   `;
 }
 
-function renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiState, revealAll) {
+function renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiState, revealAll, subjectData) {
   return `
     ${
       filteredMcq.length > 0
         ? `
       <div class="section-header" style="margin-top:8px;">
         <div>
-          <h3 class="section-title" style="font-size:16.5px;">I. Trắc nghiệm nhiều phương án lựa chọn (3,0 điểm trên đề cương)</h3>
-          <p class="section-sub">Lưu ý: Đề cương in nhảy từ Câu 30 sang Câu 32 (không có Câu 31), tổng cộng 39 câu.</p>
+          <h3 class="section-title" style="font-size:16.5px;">I. Trắc nghiệm nhiều phương án lựa chọn</h3>
+          <p class="section-sub">${escapeHtml(subjectData.mcqNote)}</p>
         </div>
       </div>
       <div class="questions-stack" style="margin-bottom:28px;">
-        ${filteredMcq.map((q) => renderMcqCard(q, appState, revealAll)).join('')}
+        ${filteredMcq.map((q) => renderMcqCard(q, appState, revealAll, subjectData)).join('')}
       </div>
     `
         : ''
@@ -179,12 +182,12 @@ function renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiStat
         ? `
       <div class="section-header">
         <div>
-          <h3 class="section-title" style="font-size:16.5px;">II. Trắc nghiệm Đúng - Sai (4,0 điểm • Chuẩn chấm lũy tiến Bộ GD&amp;ĐT)</h3>
+          <h3 class="section-title" style="font-size:16.5px;">II. Trắc nghiệm Đúng - Sai (Chuẩn chấm lũy tiến Bộ GD&amp;ĐT)</h3>
           <p class="section-sub">Đúng 1 ý: 0,10đ • 2 ý: 0,25đ • 3 ý: 0,50đ • 4 ý: 1,00đ. Bấm “Trang X” để xem nguyên văn ảnh chụp.</p>
         </div>
       </div>
       <div class="questions-stack" style="margin-bottom:28px;">
-        ${filteredTf.map((q) => renderTfCard(q, appState, revealAll)).join('')}
+        ${filteredTf.map((q) => renderTfCard(q, appState, revealAll, subjectData)).join('')}
       </div>
     `
         : ''
@@ -195,12 +198,12 @@ function renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiStat
         ? `
       <div class="section-header">
         <div>
-          <h3 class="section-title" style="font-size:16.5px;">III. Tự luận trọng tâm (3,0 điểm)</h3>
+          <h3 class="section-title" style="font-size:16.5px;">III. Tự luận trọng tâm</h3>
           <p class="section-sub">Ôn theo dàn ý gợi ý và barem chấm điểm từng ý.</p>
         </div>
       </div>
       <div class="questions-stack">
-        ${filteredEssay.map((q) => renderEssayStudyCard(q, appState, uiState)).join('')}
+        ${filteredEssay.map((q) => renderEssayStudyCard(q, appState, uiState, subjectData)).join('')}
       </div>
     `
         : ''
@@ -208,21 +211,22 @@ function renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiStat
   `;
 }
 
-function renderMcqCard(q, appState, revealAll) {
+function renderMcqCard(q, appState, revealAll, subjectData) {
   const saved = appState.practice.mcqAnswers[q.id];
   const isWrongMarked = appState.wrongBank.includes(q.id);
   const showResult = Boolean(saved) || revealAll;
+  const pageNum = getQuestionPage(subjectData, q);
 
   return `
     <article class="q-card" id="${q.id}">
       <div class="q-header">
         <div class="q-tags">
           <span class="q-number">Câu ${q.number}</span>
-          <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic))}</span>
+          <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic, subjectData))}</span>
         </div>
         <div class="q-tools">
-          <button class="btn btn-sm" data-action="open-scan" data-page="${getMcqPage(q.number)}" title="Xem ảnh trang đề gốc">
-            ${icon('image')} Trang ${getMcqPage(q.number)}
+          <button class="btn btn-sm" data-action="open-scan" data-page="${pageNum}" title="Xem ảnh trang đề gốc">
+            ${icon('image')} Trang ${pageNum}
           </button>
           <button
             class="btn btn-sm ${isWrongMarked ? 'btn-amber-soft' : ''}"
@@ -275,7 +279,7 @@ function renderMcqCard(q, appState, revealAll) {
   `;
 }
 
-function renderTfCard(q, appState, revealAll) {
+function renderTfCard(q, appState, revealAll, subjectData) {
   const userAns = appState.practice.tfAnswers[q.id] || {};
   const answeredCount = Object.keys(userAns).length;
   const allAnswered = answeredCount === 4;
@@ -294,7 +298,7 @@ function renderTfCard(q, appState, revealAll) {
       <div class="q-header">
         <div class="q-tags">
           <span class="q-number">Phần II • Câu ${q.number}</span>
-          <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic))}</span>
+          <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic, subjectData))}</span>
           ${
             allAnswered
               ? `<span class="badge ${correctCount === 4 ? 'badge-ready' : 'badge-part'}">Đúng ${correctCount}/4 ý • ${formatScore(earnedPoints)}đ</span>`
@@ -394,9 +398,10 @@ function renderTfCard(q, appState, revealAll) {
   `;
 }
 
-function renderEssayStudyCard(q, appState, uiState) {
+function renderEssayStudyCard(q, appState, uiState, subjectData) {
   const rating = appState.practice.essayRatings[q.id];
   const isOpen = uiState.practice.openEssays[q.id] !== false;
+  const pageNum = q.page || subjectData.essayScanPage;
 
   return `
     <article class="q-card" id="${q.id}">
@@ -407,7 +412,7 @@ function renderEssayStudyCard(q, appState, uiState) {
           ${rating === 'mastered' ? '<span class="badge badge-ready">Đã thuộc ý chính</span>' : ''}
         </div>
         <div class="q-tools">
-          <button class="btn btn-sm" data-action="open-scan" data-page="8">${icon('image')} Trang 8</button>
+          <button class="btn btn-sm" data-action="open-scan" data-page="${pageNum}">${icon('image')} Trang ${pageNum}</button>
           <button class="btn btn-sm" data-action="toggle-essay-open" data-qid="${q.id}">
             ${isOpen ? 'Thu gọn gợi ý' : 'Xem dàn ý & barem'}
           </button>
@@ -420,7 +425,7 @@ function renderEssayStudyCard(q, appState, uiState) {
         isOpen
           ? `
         <div class="passage-box" style="margin-bottom:12px;">
-          <strong>Dàn ý trả lời nhanh:</strong>
+          <strong>Dàn ý / Câu lệnh gợi ý:</strong>
           <ul class="knowledge-list">
             ${q.sampleOutline.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}
           </ul>

@@ -8,6 +8,12 @@ import {
   KNOWLEDGE_MODULES
 } from '../src/data/history11.js';
 import {
+  TINHOC_MCQ,
+  TINHOC_TRUE_FALSE,
+  TINHOC_ESSAYS,
+  TINHOC_KNOWLEDGE
+} from '../src/data/tinhoc11.js';
+import {
   EXAM_PRESETS,
   calculateMoetTrueFalseScore,
   shuffleMcqOptions,
@@ -136,4 +142,43 @@ test('generateMockExam & gradeMockExam for moet_2025 (24 TN + 4 TF = 10.0)', () 
   assert.equal(graded.mcqScore, 2.5);
   assert.equal(graded.tfScore, 1.85);
   assert.equal(graded.totalScore, 4.35);
+});
+
+test('Tin hoc 11 question bank integrity & mock exam scoring', () => {
+  assert.equal(TINHOC_MCQ.length, 30, 'Expected 30 MCQs');
+  assert.equal(TINHOC_TRUE_FALSE.length, 10, 'Expected 10 True/False questions');
+  assert.equal(TINHOC_ESSAYS.length, 6, 'Expected 6 Essay topics');
+  assert.equal(TINHOC_KNOWLEDGE.length, 3, 'Expected 3 Knowledge modules');
+
+  const ids = new Set();
+  for (const q of TINHOC_MCQ) {
+    assert.ok(!ids.has(q.id), `Duplicate id ${q.id}`);
+    ids.add(q.id);
+    assert.equal(q.options.length, 4);
+    assert.ok(q.answer >= 0 && q.answer <= 3);
+  }
+  for (const q of TINHOC_TRUE_FALSE) {
+    assert.ok(!ids.has(q.id), `Duplicate id ${q.id}`);
+    ids.add(q.id);
+    assert.equal(q.statements.length, 4);
+    for (const st of q.statements) assert.equal(typeof st.answer, 'boolean');
+  }
+  for (const es of TINHOC_ESSAYS) {
+    const sum = es.rubric.reduce((a, r) => a + r.points, 0);
+    assert.equal(Math.round(sum * 100) / 100, es.maxPoints);
+  }
+
+  const exam = generateMockExam({
+    presetId: 'moet_2025',
+    mcqPool: TINHOC_MCQ,
+    tfPool: TINHOC_TRUE_FALSE,
+    essayPool: TINHOC_ESSAYS
+  });
+  const perfect = gradeMockExam(exam, {
+    mcq: Object.fromEntries(exam.mcqs.map((q) => [q.id, q.answer])),
+    tf: Object.fromEntries(
+      exam.trueFalse.map((q) => [q.id, Object.fromEntries(q.statements.map((st) => [st.key, st.answer]))])
+    )
+  });
+  assert.equal(perfect.totalScore, 10.0);
 });

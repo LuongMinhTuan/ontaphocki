@@ -1,4 +1,4 @@
-import { HISTORY_MCQ, HISTORY_TRUE_FALSE, HISTORY_ESSAYS } from './data/history11.js';
+import { getSubjectData } from './data/catalog.js';
 import {
   EXAM_PRESETS,
   generateMockExam,
@@ -30,6 +30,7 @@ applyTheme();
 
 const uiState = {
   view: 'hub', // 'hub' | 'practice' | 'exam' | 'knowledge'
+  currentSubjectId: 'lich-su',
   modalPage: null,
   expandedSoonSubject: null,
   practice: {
@@ -108,8 +109,11 @@ function finalizeExamSubmission() {
     if (d.correctCount < 4) toggleWrongBank(persistedState, d.id, true);
   }
 
+  const curSubject = getSubjectData(uiState.currentSubjectId);
   recordExamResult(persistedState, {
     id: uiState.exam.activeExam.id,
+    subjectId: curSubject.id,
+    subjectName: curSubject.name,
     presetId: uiState.exam.activeExam.presetId,
     presetName: uiState.exam.activeExam.preset.name,
     finishedAt: new Date().toISOString(),
@@ -167,6 +171,17 @@ function renderTopbar() {
           </button>
         </div>
       </div>
+      ${
+        view !== 'hub'
+          ? `
+        <div class="container" style="padding:0 16px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--text-soft);font-weight:600;">Môn đang học:</span>
+          <button class="chip ${uiState.currentSubjectId === 'lich-su' ? 'active' : ''}" data-action="switch-subject" data-subject="lich-su">Lịch sử 11</button>
+          <button class="chip ${uiState.currentSubjectId === 'tin-hoc' ? 'active' : ''}" data-action="switch-subject" data-subject="tin-hoc">Tin học 11</button>
+        </div>
+      `
+          : ''
+      }
     </header>
   `;
 }
@@ -176,14 +191,14 @@ function render() {
   if (uiState.view === 'hub') bodyHtml = renderHubView(persistedState, uiState);
   else if (uiState.view === 'practice') bodyHtml = renderPracticeView(persistedState, uiState);
   else if (uiState.view === 'exam') bodyHtml = renderExamView(uiState);
-  else if (uiState.view === 'knowledge') bodyHtml = renderKnowledgeView();
+  else if (uiState.view === 'knowledge') bodyHtml = renderKnowledgeView(uiState.currentSubjectId);
 
   appRoot.innerHTML = `
     ${renderTopbar()}
     <main class="container main-content">
       ${bodyHtml}
     </main>
-    ${renderScanModal(uiState.modalPage)}
+    ${renderScanModal(uiState.modalPage, uiState.currentSubjectId)}
   `;
 }
 
@@ -202,6 +217,35 @@ function handleAction(target) {
     case 'toggle-soon-info': {
       const subId = target.dataset.subid;
       uiState.expandedSoonSubject = uiState.expandedSoonSubject === subId ? null : subId;
+      render();
+      break;
+    }
+    case 'open-subject': {
+      uiState.currentSubjectId = target.dataset.subject || 'lich-su';
+      uiState.view = target.dataset.view || 'practice';
+      uiState.practice.topicFilter = 'all';
+      uiState.practice.partFilter = 'all';
+      uiState.practice.focusIndex = 0;
+      uiState.modalPage = null;
+      stopExamTimer();
+      uiState.exam.activeExam = null;
+      uiState.exam.submittedResult = null;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      break;
+    }
+    case 'switch-subject': {
+      const nextSub = target.dataset.subject || 'lich-su';
+      if (nextSub !== uiState.currentSubjectId) {
+        uiState.currentSubjectId = nextSub;
+        uiState.practice.topicFilter = 'all';
+        uiState.practice.partFilter = 'all';
+        uiState.practice.focusIndex = 0;
+        uiState.modalPage = null;
+        stopExamTimer();
+        uiState.exam.activeExam = null;
+        uiState.exam.submittedResult = null;
+      }
       render();
       break;
     }
@@ -290,7 +334,8 @@ function handleAction(target) {
     case 'answer-practice-mcq': {
       const qid = target.dataset.qid;
       const idx = Number(target.dataset.idx);
-      const q = HISTORY_MCQ.find((item) => item.id === qid);
+      const subjectData = getSubjectData(uiState.currentSubjectId);
+      const q = subjectData.mcqs.find((item) => item.id === qid);
       if (!q) return;
       const isCorrect = idx === q.answer;
       persistedState.practice.mcqAnswers[qid] = { chosen: idx, isCorrect };
@@ -303,7 +348,8 @@ function handleAction(target) {
       const qid = target.dataset.qid;
       const key = target.dataset.key;
       const val = target.dataset.val === 'true';
-      const q = HISTORY_TRUE_FALSE.find((item) => item.id === qid);
+      const subjectData = getSubjectData(uiState.currentSubjectId);
+      const q = subjectData.trueFalse.find((item) => item.id === qid);
       if (!q) return;
       if (!persistedState.practice.tfAnswers[qid]) {
         persistedState.practice.tfAnswers[qid] = {};
@@ -344,12 +390,13 @@ function handleAction(target) {
       break;
     }
     case 'start-exam': {
+      const subjectData = getSubjectData(uiState.currentSubjectId);
       const preset = EXAM_PRESETS[uiState.exam.selectedPresetId] || EXAM_PRESETS.hk1_outline;
       const exam = generateMockExam({
         presetId: preset.id,
-        mcqPool: HISTORY_MCQ,
-        tfPool: HISTORY_TRUE_FALSE,
-        essayPool: HISTORY_ESSAYS,
+        mcqPool: subjectData.mcqs,
+        tfPool: subjectData.trueFalse,
+        essayPool: subjectData.essays,
         shuffleOptions: uiState.exam.shuffleOptions
       });
       uiState.exam.activeExam = exam;

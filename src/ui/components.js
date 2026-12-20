@@ -1,4 +1,4 @@
-import { HISTORY_TOPICS } from '../data/subjects.js';
+import { getSubjectData } from '../data/catalog.js';
 import { icon } from './icons.js';
 
 export function escapeHtml(str) {
@@ -10,8 +10,9 @@ export function escapeHtml(str) {
     .replaceAll("'", '&#39;');
 }
 
-export function getTopicLabel(topicId) {
-  const found = HISTORY_TOPICS.find((t) => t.id === topicId);
+export function getTopicLabel(topicId, subjectData) {
+  const topics = subjectData?.topics || [];
+  const found = topics.find((t) => t.id === topicId);
   return found ? found.label : 'Tổng hợp';
 }
 
@@ -57,21 +58,22 @@ export function renderTimelineDiagram(timeline) {
   `;
 }
 
-export function renderScanModal(modalPage) {
+export function renderScanModal(modalPage, subjectId = 'lich-su') {
   if (!modalPage) return '';
+  const data = getSubjectData(subjectId);
   return `
     <div class="modal-backdrop" data-action="close-modal">
       <div class="modal-panel" onclick="event.stopPropagation()">
         <div class="modal-head">
-          <strong>${icon('image')} Trang ${modalPage} • Đề cương ôn tập gốc (Camera.zip)</strong>
+          <strong>${icon('image')} Trang ${modalPage}/${data.pageCount} • ${escapeHtml(data.name)} (${escapeHtml(data.sourceName)})</strong>
           <div style="display:flex;gap:8px;align-items:center;">
             ${modalPage > 1 ? `<button class="btn btn-sm" data-action="open-scan" data-page="${modalPage - 1}">← Trang ${modalPage - 1}</button>` : ''}
-            ${modalPage < 8 ? `<button class="btn btn-sm" data-action="open-scan" data-page="${modalPage + 1}">Trang ${modalPage + 1} →</button>` : ''}
+            ${modalPage < data.pageCount ? `<button class="btn btn-sm" data-action="open-scan" data-page="${modalPage + 1}">Trang ${modalPage + 1} →</button>` : ''}
             <button class="btn btn-sm" data-action="close-modal">Đóng</button>
           </div>
         </div>
         <div class="modal-body">
-          <img src="./assets/pages/page-${modalPage}.jpg" alt="Đề cương trang ${modalPage}" />
+          <img src="${data.scanDir}/page-${modalPage}.jpg" alt="Đề cương ${escapeHtml(data.name)} trang ${modalPage}" />
         </div>
       </div>
     </div>

@@ -1,6 +1,5 @@
 /**
  * Danh mục các môn học trong hệ thống Ôn tập Học kì (Chuẩn cấu trúc Bộ GD&ĐT).
- * Thêm môn mới bằng cách bổ sung module dữ liệu và cập nhật `status: 'ready'`.
  */
 
 export const SUBJECTS = [
@@ -22,14 +21,14 @@ export const SUBJECTS = [
     id: 'tin-hoc',
     name: 'Tin học',
     grade: 'Lớp 11 • Cuối kì I',
-    status: 'coming_soon',
+    status: 'ready',
     accent: 'sky',
     icon: 'cpu',
-    shortDesc: 'Hệ điều hành, phần mềm nguồn mở, lưu trữ dữ liệu trực tuyến & cơ sở dữ liệu.',
-    sourceLabel: 'Đang chờ tài liệu đề cương môn Tin học',
-    statsSummary: 'Sắp cập nhật ngân hàng câu hỏi',
+    shortDesc: 'Hệ điều hành, phần mềm nguồn mở, lưu trữ trực tuyến, an toàn thông tin, CSDL & SQL.',
+    sourceLabel: 'Nguồn: Đề cương kiểm tra Cuối kì I Tin học 11 (6 trang)',
+    statsSummary: '30 câu Trắc nghiệm • 10 câu Đúng/Sai • 6 bài Tự luận & SQL',
     moetStructure: {
-      note: 'Cấu trúc dự kiến Bộ GD&ĐT: 24 câu Trắc nghiệm (6,0đ) + 4 câu Đúng/Sai gồm phần chung & phần định hướng KHMT/Tin học ứng dụng (4,0đ).'
+      note: 'Hỗ trợ cả 2 cấu trúc: Đề chuẩn Bộ GD&ĐT 2025 (24 TN + 4 Đ/S) và Đề Học kì (12 TN + 4 Đ/S + 2 Tự luận).'
     }
   },
   {
@@ -63,20 +62,15 @@ export const SUBJECTS = [
 ];
 
 export const HISTORY_TOPICS = [
-  {
-    id: 'all',
-    label: 'Tất cả chuyên đề'
-  },
-  {
-    id: 'dna-xam-luoc',
-    label: 'Quá trình xâm lược & cai trị Đông Nam Á'
-  },
-  {
-    id: 'dna-doc-lap-xiem',
-    label: 'Cải cách Xiêm & Độc lập dân tộc ĐNÁ'
-  },
-  {
-    id: 'chien-tranh-bv-to-quoc',
-    label: 'Chiến tranh bảo vệ Tổ quốc (trước 1945)'
-  }
+  { id: 'all', label: 'Tất cả chuyên đề' },
+  { id: 'dna-xam-luoc', label: 'Quá trình xâm lược & cai trị Đông Nam Á' },
+  { id: 'dna-doc-lap-xiem', label: 'Cải cách Xiêm & Độc lập dân tộc ĐNÁ' },
+  { id: 'chien-tranh-bv-to-quoc', label: 'Chiến tranh bảo vệ Tổ quốc (trước 1945)' }
+];
+
+export const TINHOC_TOPICS = [
+  { id: 'all', label: 'Tất cả chuyên đề' },
+  { id: 'he-dieu-hanh-phan-cung', label: 'Hệ điều hành, Phần mềm & Phần cứng' },
+  { id: 'internet-an-toan', label: 'Lưu trữ trực tuyến & An toàn thông tin' },
+  { id: 'csdl-quan-tri-sql', label: 'Cơ sở dữ liệu, Bảo mật & SQL' }
 ];

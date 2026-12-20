@@ -1,9 +1,9 @@
+import { getSubjectData, getQuestionPage } from '../data/catalog.js';
 import { EXAM_PRESETS } from '../engine/exam.js';
 import {
   escapeHtml,
   formatScore,
   formatTime,
-  getMcqPage,
   getTopicLabel,
   renderTimelineDiagram
 } from './components.js';
@@ -12,26 +12,27 @@ import { icon } from './icons.js';
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 export function renderExamView(uiState) {
+  const subjectData = getSubjectData(uiState.currentSubjectId);
   const examState = uiState.exam;
 
   if (!examState.activeExam) {
-    return renderExamSetup(examState);
+    return renderExamSetup(examState, subjectData);
   }
 
   if (examState.submittedResult) {
-    return renderExamResult(examState);
+    return renderExamResult(examState, subjectData);
   }
 
-  return renderExamTaking(examState);
+  return renderExamTaking(examState, subjectData);
 }
 
-function renderExamSetup(examState) {
+function renderExamSetup(examState, subjectData) {
   const presets = Object.values(EXAM_PRESETS);
 
   return `
     <div class="section-header">
       <div>
-        <h2 class="section-title">Phòng Thi Thử • Lịch sử 11 (Cuối kì I)</h2>
+        <h2 class="section-title">Phòng Thi Thử • ${escapeHtml(subjectData.name)} (${escapeHtml(subjectData.termLabel)})</h2>
         <p class="section-sub">Chọn cấu trúc đề thi theo đúng định dạng Bộ GD&amp;ĐT hoặc theo đề cương nhà trường.</p>
       </div>
     </div>
@@ -79,7 +80,7 @@ function renderExamSetup(examState) {
   `;
 }
 
-function renderExamTaking(examState) {
+function renderExamTaking(examState, subjectData) {
   const { activeExam, responses, flagged, secondsLeft } = examState;
   const isLowTime = secondsLeft <= 300;
 
@@ -135,7 +136,7 @@ function renderExamTaking(examState) {
                 <div class="q-header">
                   <div class="q-tags">
                     <span class="q-number">Câu ${idx + 1}</span>
-                    <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic))}</span>
+                    <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic, subjectData))}</span>
                   </div>
                   <button
                     class="btn btn-sm ${isFlagged ? 'btn-amber-soft' : ''}"
@@ -186,7 +187,7 @@ function renderExamTaking(examState) {
                 <div class="q-header">
                   <div class="q-tags">
                     <span class="q-number">Phần II • Câu ${idx + 1}</span>
-                    <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic))}</span>
+                    <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic, subjectData))}</span>
                   </div>
                   <button
                     class="btn btn-sm ${isFlagged ? 'btn-amber-soft' : ''}"
@@ -338,7 +339,7 @@ function renderExamTaking(examState) {
   `;
 }
 
-function renderExamResult(examState) {
+function renderExamResult(examState, subjectData) {
   const { activeExam, responses, submittedResult } = examState;
   const radius = 40;
   const circumference = 2 * Math.PI * radius;
@@ -429,8 +430,8 @@ function renderExamResult(examState) {
                     ${detail.isCorrect ? `+${formatScore(detail.points)}đ` : '0đ'}
                   </span>
                 </div>
-                <button class="btn btn-sm" data-action="open-scan" data-page="${getMcqPage(q.number)}">
-                  ${icon('image')} Trang ${getMcqPage(q.number)}
+                <button class="btn btn-sm" data-action="open-scan" data-page="${getQuestionPage(subjectData, q)}">
+                  ${icon('image')} Trang ${getQuestionPage(subjectData, q)}
                 </button>
               </div>
               <p class="q-prompt">${escapeHtml(q.question)}</p>
@@ -524,7 +525,7 @@ function renderExamResult(examState) {
                         <span class="q-number">Phần III • Tự luận ${idx + 1}</span>
                         <span class="badge badge-part">Tự chấm: ${formatScore(currentSelfScore)} / ${formatScore(activeExam.preset.essayPointsEach)}đ</span>
                       </div>
-                      <button class="btn btn-sm" data-action="open-scan" data-page="8">${icon('image')} Trang 8</button>
+                      <button class="btn btn-sm" data-action="open-scan" data-page="${q.page || subjectData.essayScanPage}">${icon('image')} Trang ${q.page || subjectData.essayScanPage}</button>
                     </div>
                     <p class="q-prompt">${escapeHtml(q.title)}</p>
 

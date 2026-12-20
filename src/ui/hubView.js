@@ -1,23 +1,33 @@
 import { SUBJECTS } from '../data/subjects.js';
-import { HISTORY_MCQ, HISTORY_TRUE_FALSE, HISTORY_ESSAYS } from '../data/history11.js';
+import { getSubjectData } from '../data/catalog.js';
 import { escapeHtml, formatScore } from './components.js';
 import { icon } from './icons.js';
 
-export function renderHubView(appState, uiState) {
-  const mcqAnswered = Object.values(appState.practice.mcqAnswers);
-  const mcqDone = mcqAnswered.length;
-  const mcqCorrect = mcqAnswered.filter((v) => v.isCorrect).length;
-  const accuracy = mcqDone > 0 ? Math.round((mcqCorrect / mcqDone) * 100) : 0;
-
-  const tfDone = Object.keys(appState.practice.tfAnswers).filter((id) => {
-    const ans = appState.practice.tfAnswers[id];
+function getSubjectProgress(appState, subjectId) {
+  const data = getSubjectData(subjectId);
+  const mcqDone = data.mcqs.filter((q) => appState.practice.mcqAnswers[q.id] !== undefined).length;
+  const mcqCorrect = data.mcqs.filter((q) => appState.practice.mcqAnswers[q.id]?.isCorrect).length;
+  const tfDone = data.trueFalse.filter((q) => {
+    const ans = appState.practice.tfAnswers[q.id];
     return ans && Object.keys(ans).length === 4;
   }).length;
-  const essayDone = Object.values(appState.practice.essayRatings).filter((v) => v === 'mastered').length;
-
-  const totalItems = HISTORY_MCQ.length + HISTORY_TRUE_FALSE.length + HISTORY_ESSAYS.length;
+  const essayDone = data.essays.filter((q) => appState.practice.essayRatings[q.id] === 'mastered').length;
+  const totalItems = data.mcqs.length + data.trueFalse.length + data.essays.length;
   const completedItems = mcqDone + tfDone + essayDone;
   const pct = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
+  return { mcqDone, mcqCorrect, totalItems, completedItems, pct };
+}
+
+export function renderHubView(appState, uiState) {
+  const lsProg = getSubjectProgress(appState, 'lich-su');
+  const thProg = getSubjectProgress(appState, 'tin-hoc');
+  const totalDone = lsProg.completedItems + thProg.completedItems;
+  const totalAll = lsProg.totalItems + thProg.totalItems;
+  const totalPct = totalAll > 0 ? Math.round((totalDone / totalAll) * 100) : 0;
+
+  const totalMcqDone = lsProg.mcqDone + thProg.mcqDone;
+  const totalMcqCorrect = lsProg.mcqCorrect + thProg.mcqCorrect;
+  const accuracy = totalMcqDone > 0 ? Math.round((totalMcqCorrect / totalMcqDone) * 100) : 0;
 
   const bestExam =
     appState.examHistory.length > 0
@@ -30,30 +40,30 @@ export function renderHubView(appState, uiState) {
         <div class="hero-badge">${icon('sparkles')} Chương trình GDPT 2018 • Chuẩn cấu trúc Bộ GD&amp;ĐT</div>
         <h1>Cổng Ôn Tập &amp; Thi Thử Học Kì</h1>
         <p>
-          Luyện tập theo đề cương thực tế và mô phỏng phòng thi chuẩn Bộ Giáo dục &amp; Đào tạo:
-          trắc nghiệm 4 lựa chọn, Đúng/Sai tính điểm lũy tiến và tự luận kèm barem chấm chi tiết.
+          Luyện tập theo đề cương thực tế và mô phỏng phòng thi chuẩn Bộ Giáo dục &amp; Đào tạo cho
+          <strong>Lịch sử 11</strong> và <strong>Tin học 11</strong>.
         </p>
       </div>
       <div class="hero-actions">
-        <button class="btn btn-primary" data-action="go" data-view="practice">
-          ${icon('book')} Ôn tập Lịch sử 11
+        <button class="btn btn-primary" data-action="open-subject" data-subject="tin-hoc" data-view="practice">
+          ${icon('cpu')} Ôn Tin học 11 (Mới)
         </button>
-        <button class="btn btn-amber-soft" data-action="go" data-view="exam">
-          ${icon('clipboard')} Thi thử ngay
+        <button class="btn btn-amber-soft" data-action="open-subject" data-subject="lich-su" data-view="practice">
+          ${icon('landmark')} Ôn Lịch sử 11
         </button>
       </div>
     </section>
 
     <section class="stats-strip" aria-label="Thống kê nhanh">
       <div class="stat-tile">
-        <div class="stat-tile-label">Tiến độ đề cương</div>
-        <div class="stat-tile-val">${pct}%</div>
-        <div class="stat-tile-sub">${completedItems}/${totalItems} câu &amp; chuyên đề</div>
+        <div class="stat-tile-label">Tiến độ chung (2 môn)</div>
+        <div class="stat-tile-val">${totalPct}%</div>
+        <div class="stat-tile-sub">${totalDone}/${totalAll} câu &amp; chuyên đề</div>
       </div>
       <div class="stat-tile">
         <div class="stat-tile-label">Độ chính xác TN</div>
-        <div class="stat-tile-val">${mcqDone > 0 ? `${accuracy}%` : '—'}</div>
-        <div class="stat-tile-sub">${mcqCorrect}/${mcqDone} câu đúng</div>
+        <div class="stat-tile-val">${totalMcqDone > 0 ? `${accuracy}%` : '—'}</div>
+        <div class="stat-tile-sub">${totalMcqCorrect}/${totalMcqDone} câu đúng</div>
       </div>
       <div class="stat-tile">
         <div class="stat-tile-label">Cần ôn lại</div>
@@ -76,7 +86,7 @@ export function renderHubView(appState, uiState) {
     <div class="section-header">
       <div>
         <h2 class="section-title">Danh sách môn học</h2>
-        <p class="section-sub">Hiện đã hoàn thiện dữ liệu môn Lịch sử 11 từ 8 trang đề cương; các môn còn lại đang sẵn sàng khung cấu trúc.</p>
+        <p class="section-sub">Đã hoàn thiện 2 môn: <strong>Lịch sử 11</strong> (8 trang) &amp; <strong>Tin học 11</strong> (6 trang).</p>
       </div>
     </div>
 
@@ -84,6 +94,7 @@ export function renderHubView(appState, uiState) {
       ${SUBJECTS.map((sub) => {
         const isReady = sub.status === 'ready';
         const isExpanded = uiState.expandedSoonSubject === sub.id;
+        const prog = isReady ? getSubjectProgress(appState, sub.id) : null;
         return `
           <article class="subject-card accent-${sub.accent} ${sub.status}">
             <div class="subject-top">
@@ -111,16 +122,16 @@ export function renderHubView(appState, uiState) {
               <div class="progress-wrap">
                 <div class="progress-row">
                   <span>Tiến độ hoàn thành</span>
-                  <span>${completedItems}/${totalItems} (${pct}%)</span>
+                  <span>${prog.completedItems}/${prog.totalItems} (${prog.pct}%)</span>
                 </div>
                 <div class="progress-track">
-                  <div class="progress-fill" style="width:${pct}%"></div>
+                  <div class="progress-fill" style="width:${prog.pct}%"></div>
                 </div>
               </div>
               <div class="subject-actions">
-                <button class="btn btn-primary btn-sm" data-action="go" data-view="practice">Ôn đề cương</button>
-                <button class="btn btn-amber-soft btn-sm" data-action="go" data-view="exam">Thi thử</button>
-                <button class="btn btn-sm" data-action="go" data-view="knowledge">Kiến thức</button>
+                <button class="btn btn-primary btn-sm" data-action="open-subject" data-subject="${sub.id}" data-view="practice">Ôn đề cương</button>
+                <button class="btn btn-amber-soft btn-sm" data-action="open-subject" data-subject="${sub.id}" data-view="exam">Thi thử</button>
+                <button class="btn btn-sm" data-action="open-subject" data-subject="${sub.id}" data-view="knowledge">Kiến thức</button>
               </div>
             `
                 : `
@@ -139,14 +150,14 @@ export function renderHubView(appState, uiState) {
     <div class="section-header">
       <div>
         <h2 class="section-title">Cấu trúc đề thi chuẩn Bộ GD&amp;ĐT (Từ 2025)</h2>
-        <p class="section-sub">Quy chuẩn thang điểm và định dạng đang tích hợp trong phòng thi thử Lịch sử 11.</p>
+        <p class="section-sub">Áp dụng chung cho phòng thi thử cả Lịch sử 11 và Tin học 11.</p>
       </div>
     </div>
 
     <div class="subjects-grid" style="grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));">
       <div class="card">
-        <span class="badge badge-part">Chế độ 1 • Theo Đề cương 3-4-3 (45 phút)</span>
-        <h3 style="margin:10px 0 6px;font-size:16px;">Đề Học kì I kết hợp Trắc nghiệm &amp; Tự luận</h3>
+        <span class="badge badge-part">Chế độ 1 • Đề Học kì 3-4-3 (45 phút)</span>
+        <h3 style="margin:10px 0 6px;font-size:16px;">Kết hợp Trắc nghiệm &amp; Tự luận</h3>
         <ul class="knowledge-list">
           <li><strong>Phần I (3,0 điểm):</strong> 12 câu Trắc nghiệm 4 lựa chọn (0,25đ/câu).</li>
           <li><strong>Phần II (4,0 điểm):</strong> 4 câu Đúng - Sai, mỗi câu 4 ý a, b, c, d (tối đa 1,0đ/câu).</li>
@@ -156,10 +167,10 @@ export function renderHubView(appState, uiState) {
 
       <div class="card">
         <span class="badge badge-topic">Chế độ 2 • Chuẩn Bộ GD&amp;ĐT 2025 (50 phút)</span>
-        <h3 style="margin:10px 0 6px;font-size:16px;">Đề thi 100% Trắc nghiệm (24 TN + 4 Đ/S)</h3>
+        <h3 style="margin:10px 0 6px;font-size:16px;">100% Trắc nghiệm (24 TN + 4 Đ/S)</h3>
         <ul class="knowledge-list">
           <li><strong>Phần I (6,0 điểm):</strong> 24 câu Trắc nghiệm 4 lựa chọn (0,25đ/câu).</li>
-          <li><strong>Phần II (4,0 điểm):</strong> 4 câu Đúng - Sai theo đoạn tư liệu/sơ đồ (tối đa 1,0đ/câu).</li>
+          <li><strong>Phần II (4,0 điểm):</strong> 4 câu Đúng - Sai (tối đa 1,0đ/câu).</li>
           <li><strong>Chấm điểm lũy tiến Phần II:</strong> Đúng 1 ý = <strong>0,10đ</strong> • 2 ý = <strong>0,25đ</strong> • 3 ý = <strong>0,50đ</strong> • 4 ý = <strong>1,00đ</strong>.</li>
         </ul>
       </div>
@@ -180,6 +191,7 @@ export function renderHubView(appState, uiState) {
           <thead>
             <tr>
               <th>Thời gian</th>
+              <th>Môn</th>
               <th>Cấu trúc đề</th>
               <th>Phần I</th>
               <th>Phần II</th>
@@ -193,6 +205,7 @@ export function renderHubView(appState, uiState) {
                 (item) => `
               <tr>
                 <td>${escapeHtml(new Date(item.finishedAt).toLocaleString('vi-VN'))}</td>
+                <td><strong>${escapeHtml(item.subjectName || 'Lịch sử 11')}</strong></td>
                 <td>${escapeHtml(item.presetName)}</td>
                 <td>${formatScore(item.mcqScore)} / ${formatScore(item.mcqMax)}</td>
                 <td>${formatScore(item.tfScore)} / ${formatScore(item.tfMax)}</td>
