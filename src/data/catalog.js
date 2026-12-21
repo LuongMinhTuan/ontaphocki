@@ -1,4 +1,4 @@
-import { HISTORY_TOPICS, TINHOC_TOPICS } from './subjects.js';
+import { HISTORY_TOPICS, TINHOC_TOPICS, HOAHOC_TOPICS } from './subjects.js';
 import {
   HISTORY_MCQ,
   HISTORY_TRUE_FALSE,
@@ -11,6 +11,12 @@ import {
   TINHOC_ESSAYS,
   TINHOC_KNOWLEDGE
 } from './tinhoc11.js';
+import {
+  HOAHOC_MCQ,
+  HOAHOC_TRUE_FALSE,
+  HOAHOC_ESSAYS,
+  HOAHOC_KNOWLEDGE
+} from './hoahoc11.js';
 
 export const SUBJECT_DATA = {
   'lich-su': {
@@ -42,6 +48,21 @@ export const SUBJECT_DATA = {
     mcqNote: 'Đề cương gồm 30 câu Trắc nghiệm nhiều lựa chọn (Câu 1–30).',
     essayScanPage: 6,
     sourceName: 'tinhoc.zip'
+  },
+  'hoa-hoc': {
+    id: 'hoa-hoc',
+    name: 'Hoá học 11',
+    termLabel: 'Cuối kì I',
+    topics: HOAHOC_TOPICS,
+    mcqs: HOAHOC_MCQ,
+    trueFalse: HOAHOC_TRUE_FALSE,
+    essays: HOAHOC_ESSAYS,
+    knowledge: HOAHOC_KNOWLEDGE,
+    scanDir: './assets/hoahoc',
+    pageCount: 8,
+    mcqNote: 'Gồm 51 câu Trắc nghiệm (Câu 37 là bài nhận biết nằm ở Phần III; Câu 53 trùng Câu 52).',
+    essayScanPage: 7,
+    sourceName: 'hoahoc.zip'
   }
 };
 

@@ -35,14 +35,14 @@ export const SUBJECTS = [
     id: 'hoa-hoc',
     name: 'Hoá học',
     grade: 'Lớp 11 • Cuối kì I',
-    status: 'coming_soon',
+    status: 'ready',
     accent: 'emerald',
     icon: 'flask',
-    shortDesc: 'Cân bằng hoá học, Nitrogen – Sulfur và đại cương Hoá học hữu cơ.',
-    sourceLabel: 'Đang chờ tài liệu đề cương môn Hoá học',
-    statsSummary: 'Sắp cập nhật ngân hàng câu hỏi',
+    shortDesc: 'Cân bằng hoá học, Nitrogen – Sulfur và đại cương Hoá học hữu cơ (MS/IR, tách chất).',
+    sourceLabel: 'Nguồn: Đề cương ôn tập Cuối kì I Hoá học 11 (8 trang)',
+    statsSummary: '51 câu Trắc nghiệm • 7 câu Đúng/Sai • 5 mục Tự luận & Trả lời ngắn',
     moetStructure: {
-      note: 'Cấu trúc dự kiến Bộ GD&ĐT: 18 câu Trắc nghiệm (4,5đ) + 4 câu Đúng/Sai (4,0đ) + 6 câu Trả lời ngắn (1,5đ).'
+      note: 'Hỗ trợ cả 2 cấu trúc: Đề chuẩn Bộ GD&ĐT 2025 (24 TN + 4 Đ/S) và Đề Học kì (12 TN + 4 Đ/S + 2 Tự luận).'
     }
   },
   {
@@ -73,4 +73,11 @@ export const TINHOC_TOPICS = [
   { id: 'he-dieu-hanh-phan-cung', label: 'Hệ điều hành, Phần mềm & Phần cứng' },
   { id: 'internet-an-toan', label: 'Lưu trữ trực tuyến & An toàn thông tin' },
   { id: 'csdl-quan-tri-sql', label: 'Cơ sở dữ liệu, Bảo mật & SQL' }
+];
+
+export const HOAHOC_TOPICS = [
+  { id: 'all', label: 'Tất cả chuyên đề' },
+  { id: 'can-bang-hoa-hoc', label: 'Cân bằng hoá học & pH' },
+  { id: 'nitrogen-sulfur', label: 'Nitrogen – Sulfur & H₂SO₄' },
+  { id: 'dai-cuong-huu-co', label: 'Đại cương Hoá học hữu cơ' }
 ];

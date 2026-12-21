@@ -19,14 +19,14 @@ function getSubjectProgress(appState, subjectId) {
 }
 
 export function renderHubView(appState, uiState) {
-  const lsProg = getSubjectProgress(appState, 'lich-su');
-  const thProg = getSubjectProgress(appState, 'tin-hoc');
-  const totalDone = lsProg.completedItems + thProg.completedItems;
-  const totalAll = lsProg.totalItems + thProg.totalItems;
+  const readyIds = ['lich-su', 'tin-hoc', 'hoa-hoc'];
+  const progs = readyIds.map((id) => getSubjectProgress(appState, id));
+  const totalDone = progs.reduce((s, p) => s + p.completedItems, 0);
+  const totalAll = progs.reduce((s, p) => s + p.totalItems, 0);
   const totalPct = totalAll > 0 ? Math.round((totalDone / totalAll) * 100) : 0;
 
-  const totalMcqDone = lsProg.mcqDone + thProg.mcqDone;
-  const totalMcqCorrect = lsProg.mcqCorrect + thProg.mcqCorrect;
+  const totalMcqDone = progs.reduce((s, p) => s + p.mcqDone, 0);
+  const totalMcqCorrect = progs.reduce((s, p) => s + p.mcqCorrect, 0);
   const accuracy = totalMcqDone > 0 ? Math.round((totalMcqCorrect / totalMcqDone) * 100) : 0;
 
   const bestExam =
@@ -41,22 +41,25 @@ export function renderHubView(appState, uiState) {
         <h1>Cổng Ôn Tập &amp; Thi Thử Học Kì</h1>
         <p>
           Luyện tập theo đề cương thực tế và mô phỏng phòng thi chuẩn Bộ Giáo dục &amp; Đào tạo cho
-          <strong>Lịch sử 11</strong> và <strong>Tin học 11</strong>.
+          <strong>Lịch sử 11</strong>, <strong>Tin học 11</strong> và <strong>Hoá học 11</strong>.
         </p>
       </div>
       <div class="hero-actions">
-        <button class="btn btn-primary" data-action="open-subject" data-subject="tin-hoc" data-view="practice">
-          ${icon('cpu')} Ôn Tin học 11 (Mới)
+        <button class="btn btn-primary" data-action="open-subject" data-subject="hoa-hoc" data-view="practice">
+          ${icon('flask')} Ôn Hoá học 11 (Mới)
+        </button>
+        <button class="btn btn-amber-soft" data-action="open-subject" data-subject="tin-hoc" data-view="practice">
+          ${icon('cpu')} Tin học 11
         </button>
         <button class="btn btn-amber-soft" data-action="open-subject" data-subject="lich-su" data-view="practice">
-          ${icon('landmark')} Ôn Lịch sử 11
+          ${icon('landmark')} Lịch sử 11
         </button>
       </div>
     </section>
 
     <section class="stats-strip" aria-label="Thống kê nhanh">
       <div class="stat-tile">
-        <div class="stat-tile-label">Tiến độ chung (2 môn)</div>
+        <div class="stat-tile-label">Tiến độ chung (3 môn)</div>
         <div class="stat-tile-val">${totalPct}%</div>
         <div class="stat-tile-sub">${totalDone}/${totalAll} câu &amp; chuyên đề</div>
       </div>
@@ -86,7 +89,7 @@ export function renderHubView(appState, uiState) {
     <div class="section-header">
       <div>
         <h2 class="section-title">Danh sách môn học</h2>
-        <p class="section-sub">Đã hoàn thiện 2 môn: <strong>Lịch sử 11</strong> (8 trang) &amp; <strong>Tin học 11</strong> (6 trang).</p>
+        <p class="section-sub">Đã hoàn thiện 3 môn: <strong>Lịch sử 11</strong>, <strong>Tin học 11</strong> &amp; <strong>Hoá học 11</strong>.</p>
       </div>
     </div>
 

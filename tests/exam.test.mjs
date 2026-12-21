@@ -14,6 +14,12 @@ import {
   TINHOC_KNOWLEDGE
 } from '../src/data/tinhoc11.js';
 import {
+  HOAHOC_MCQ,
+  HOAHOC_TRUE_FALSE,
+  HOAHOC_ESSAYS,
+  HOAHOC_KNOWLEDGE
+} from '../src/data/hoahoc11.js';
+import {
   EXAM_PRESETS,
   calculateMoetTrueFalseScore,
   shuffleMcqOptions,
@@ -173,6 +179,45 @@ test('Tin hoc 11 question bank integrity & mock exam scoring', () => {
     mcqPool: TINHOC_MCQ,
     tfPool: TINHOC_TRUE_FALSE,
     essayPool: TINHOC_ESSAYS
+  });
+  const perfect = gradeMockExam(exam, {
+    mcq: Object.fromEntries(exam.mcqs.map((q) => [q.id, q.answer])),
+    tf: Object.fromEntries(
+      exam.trueFalse.map((q) => [q.id, Object.fromEntries(q.statements.map((st) => [st.key, st.answer]))])
+    )
+  });
+  assert.equal(perfect.totalScore, 10.0);
+});
+
+test('Hoa hoc 11 question bank integrity & mock exam scoring', () => {
+  assert.equal(HOAHOC_MCQ.length, 51, 'Expected 51 MCQs');
+  assert.equal(HOAHOC_TRUE_FALSE.length, 7, 'Expected 7 True/False questions');
+  assert.equal(HOAHOC_ESSAYS.length, 5, 'Expected 5 Essay/Summary topics');
+  assert.equal(HOAHOC_KNOWLEDGE.length, 3, 'Expected 3 Knowledge modules');
+
+  const ids = new Set();
+  for (const q of HOAHOC_MCQ) {
+    assert.ok(!ids.has(q.id), `Duplicate id ${q.id}`);
+    ids.add(q.id);
+    assert.equal(q.options.length, 4);
+    assert.ok(q.answer >= 0 && q.answer <= 3);
+  }
+  for (const q of HOAHOC_TRUE_FALSE) {
+    assert.ok(!ids.has(q.id), `Duplicate id ${q.id}`);
+    ids.add(q.id);
+    assert.equal(q.statements.length, 4);
+    for (const st of q.statements) assert.equal(typeof st.answer, 'boolean');
+  }
+  for (const es of HOAHOC_ESSAYS) {
+    const sum = es.rubric.reduce((a, r) => a + r.points, 0);
+    assert.equal(Math.round(sum * 100) / 100, es.maxPoints);
+  }
+
+  const exam = generateMockExam({
+    presetId: 'moet_2025',
+    mcqPool: HOAHOC_MCQ,
+    tfPool: HOAHOC_TRUE_FALSE,
+    essayPool: HOAHOC_ESSAYS
   });
   const perfect = gradeMockExam(exam, {
     mcq: Object.fromEntries(exam.mcqs.map((q) => [q.id, q.answer])),
