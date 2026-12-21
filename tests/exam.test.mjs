@@ -20,6 +20,12 @@ import {
   HOAHOC_KNOWLEDGE
 } from '../src/data/hoahoc11.js';
 import {
+  SINH_MCQ,
+  SINH_TRUE_FALSE,
+  SINH_ESSAYS,
+  SINH_KNOWLEDGE
+} from '../src/data/sinh11.js';
+import {
   EXAM_PRESETS,
   calculateMoetTrueFalseScore,
   shuffleMcqOptions,
@@ -179,6 +185,45 @@ test('Tin hoc 11 question bank integrity & mock exam scoring', () => {
     mcqPool: TINHOC_MCQ,
     tfPool: TINHOC_TRUE_FALSE,
     essayPool: TINHOC_ESSAYS
+  });
+  const perfect = gradeMockExam(exam, {
+    mcq: Object.fromEntries(exam.mcqs.map((q) => [q.id, q.answer])),
+    tf: Object.fromEntries(
+      exam.trueFalse.map((q) => [q.id, Object.fromEntries(q.statements.map((st) => [st.key, st.answer]))])
+    )
+  });
+  assert.equal(perfect.totalScore, 10.0);
+});
+
+test('Sinh hoc 11 question bank integrity & mock exam scoring', () => {
+  assert.equal(SINH_MCQ.length, 45, 'Expected 45 MCQs');
+  assert.equal(SINH_TRUE_FALSE.length, 4, 'Expected 4 True/False questions');
+  assert.equal(SINH_ESSAYS.length, 4, 'Expected 4 Essay/Summary topics');
+  assert.equal(SINH_KNOWLEDGE.length, 3, 'Expected 3 Knowledge modules');
+
+  const ids = new Set();
+  for (const q of SINH_MCQ) {
+    assert.ok(!ids.has(q.id), `Duplicate id ${q.id}`);
+    ids.add(q.id);
+    assert.equal(q.options.length, 4);
+    assert.ok(q.answer >= 0 && q.answer <= 3);
+  }
+  for (const q of SINH_TRUE_FALSE) {
+    assert.ok(!ids.has(q.id), `Duplicate id ${q.id}`);
+    ids.add(q.id);
+    assert.equal(q.statements.length, 4);
+    for (const st of q.statements) assert.equal(typeof st.answer, 'boolean');
+  }
+  for (const es of SINH_ESSAYS) {
+    const sum = es.rubric.reduce((a, r) => a + r.points, 0);
+    assert.equal(Math.round(sum * 100) / 100, es.maxPoints);
+  }
+
+  const exam = generateMockExam({
+    presetId: 'moet_2025',
+    mcqPool: SINH_MCQ,
+    tfPool: SINH_TRUE_FALSE,
+    essayPool: SINH_ESSAYS
   });
   const perfect = gradeMockExam(exam, {
     mcq: Object.fromEntries(exam.mcqs.map((q) => [q.id, q.answer])),

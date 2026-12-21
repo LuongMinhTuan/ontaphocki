@@ -46,6 +46,20 @@ export const SUBJECTS = [
     }
   },
   {
+    id: 'sinh-hoc',
+    name: 'Sinh học',
+    grade: 'Lớp 11 • Cuối kì I',
+    status: 'ready',
+    accent: 'emerald',
+    icon: 'leaf',
+    shortDesc: 'Trao đổi chất & chuyển hoá ở thực vật, tiêu hoá, hô hấp, tuần hoàn, miễn dịch & nội môi.',
+    sourceLabel: 'Nguồn: Đề cương ôn tập Cuối kì I Sinh học 11 (6 trang)',
+    statsSummary: '45 câu Trắc nghiệm • 4 câu Đúng/Sai • 4 mục Tự luận & Trả lời ngắn',
+    moetStructure: {
+      note: 'Hỗ trợ cả 2 cấu trúc: Đề chuẩn Bộ GD&ĐT 2025 (24 TN + 4 Đ/S) và Đề Học kì (12 TN + 4 Đ/S + 2 Tự luận).'
+    }
+  },
+  {
     id: 'vat-ly',
     name: 'Vật lí',
     grade: 'Lớp 11 • Cuối kì I',
@@ -80,4 +94,11 @@ export const HOAHOC_TOPICS = [
   { id: 'can-bang-hoa-hoc', label: 'Cân bằng hoá học & pH' },
   { id: 'nitrogen-sulfur', label: 'Nitrogen – Sulfur & H₂SO₄' },
   { id: 'dai-cuong-huu-co', label: 'Đại cương Hoá học hữu cơ' }
+];
+
+export const SINH_TOPICS = [
+  { id: 'all', label: 'Tất cả chuyên đề' },
+  { id: 'trao-doi-chat-tv', label: 'Trao đổi nước, Quang hợp & Hô hấp TV' },
+  { id: 'tieu-hoa-ho-hap-dv', label: 'Tiêu hoá & Hô hấp ở động vật' },
+  { id: 'tuan-hoan-mien-dich-can-bang', label: 'Tuần hoàn, Miễn dịch & Cân bằng nội môi' }
 ];
