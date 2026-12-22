@@ -8,6 +8,8 @@ export const SINH_TRUE_FALSE = [
     number: 1,
     page: 4,
     topic: 'trao-doi-chat-tv',
+    image: './assets/sinh/fig/tf-1-calvin.jpg',
+    imageCaption: 'Sơ đồ chu trình Calvin – C₃ (Câu 1)',
     source: 'Đề cương ôn tập Cuối kì I Sinh học 11, trang 4–5 (xem sơ đồ chu trình Calvin)',
     passageSummary:
       'Hình ảnh mô tả con đường cố định CO₂ ở thực vật (chu trình Calvin – C₃) gồm 3 giai đoạn: Giai đoạn I (cố định CO₂ tạo 3-PGA), Giai đoạn II (khử 3-PGA thành G3P sử dụng ATP và NADPH), Giai đoạn III (tái sinh chất nhận RuBP).',
@@ -23,6 +25,8 @@ export const SINH_TRUE_FALSE = [
     number: 2,
     page: 5,
     topic: 'trao-doi-chat-tv',
+    image: './assets/sinh/fig/tf-2-c4.jpg',
+    imageCaption: 'Con đường cố định CO₂ ở thực vật C₄ (Câu 2)',
     source: 'Đề cương ôn tập Cuối kì I Sinh học 11, trang 5 (sơ đồ thực vật C₄)',
     passageSummary:
       'Sơ đồ mô tả con đường cố định CO₂ ở thực vật C₄ diễn ra ở hai loại tế bào: tế bào nhu mô thịt lá (A) cố định CO₂ nhờ PEP carboxylase tạo OAA (4C) → malic acid; tế bào bao bó mạch (B) nhận malic acid giải phóng CO₂ vào chu trình Calvin.',
@@ -38,6 +42,8 @@ export const SINH_TRUE_FALSE = [
     number: 3,
     page: 5,
     topic: 'tieu-hoa-ho-hap-dv',
+    image: './assets/sinh/fig/tf-3-trachea.jpg',
+    imageCaption: 'Hệ thống ống khí ở côn trùng (Câu 3)',
     source: 'Đề cương ôn tập Cuối kì I Sinh học 11, trang 5 (hệ thống ống khí ở côn trùng)',
     passageSummary:
       'Hình ảnh mô tả quá trình trao đổi khí bằng hệ thống ống khí ở côn trùng (châu chấu): lỗ thở → ống khí lớn → ống khí nhỏ → ống khí tận → tế bào cơ thể.',
@@ -53,6 +59,8 @@ export const SINH_TRUE_FALSE = [
     number: 4,
     page: 5,
     topic: 'tuan-hoan-mien-dich-can-bang',
+    image: './assets/sinh/fig/tf-4-circulation.jpg',
+    imageCaption: 'Hệ tuần hoàn hở (A) và hệ tuần hoàn kín (B) (Câu 4)',
     source: 'Đề cương ôn tập Cuối kì I Sinh học 11, trang 5 (so sánh hệ tuần hoàn hở và kín)',
     passageSummary:
       'Hình A mô tả hệ tuần hoàn hở (tim bơm máu vào xoang cơ thể chứa dịch mô, không có mao mạch). Hình B mô tả hệ tuần hoàn kín (tim bơm máu qua mạch và mao mạch len lỏi giữa các mô và cơ quan).',

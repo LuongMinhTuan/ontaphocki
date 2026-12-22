@@ -42,6 +42,10 @@ export const HOAHOC_ESSAYS = [
     number: 3,
     page: 8,
     topic: 'dai-cuong-huu-co',
+    images: [
+      { src: './assets/hoahoc/fig/essay-5-ms-ether.jpg', caption: 'Phổ MS của diethyl ether (Câu 5)' },
+      { src: './assets/hoahoc/fig/essay-7-ms-x.jpg', caption: 'Phổ MS của chất X (Câu 7)' }
+    ],
     title: 'IV. Tự luận Câu 3–7: Xác định CTPT, CTCT dựa trên % khối lượng, phổ MS và phổ IR.',
     maxPoints: 1.5,
     rubric: [
@@ -77,6 +81,8 @@ export const HOAHOC_ESSAYS = [
     number: 5,
     page: 7,
     topic: 'can-bang-hoa-hoc',
+    image: './assets/hoahoc/fig/sa-14-structures.jpg',
+    imageCaption: 'Các công thức cấu tạo hợp chất hữu cơ (Phần III – Câu 14)',
     title: 'III. Trả lời ngắn (Tổng hợp Câu 1–14): Tóm tắt đáp án nhanh các câu tính toán & đếm chất.',
     maxPoints: 1.5,
     rubric: [

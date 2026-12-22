@@ -53,6 +53,8 @@ export const HOAHOC_TRUE_FALSE = [
     number: 4,
     page: 5,
     topic: 'dai-cuong-huu-co',
+    image: './assets/hoahoc/fig/tf-4-butan1ol.jpg',
+    imageCaption: 'Công thức cấu tạo khung carbon của chất X (Câu 4)',
     source: 'Đề cương ôn tập Cuối kì I Hoá học 11, trang 5',
     passageSummary:
       'Cho hợp chất hữu cơ X có công thức cấu tạo khung carbon CH₃–CH₂–CH₂–CH₂–OH (butan-1-ol). (Xem ảnh Trang 5 để đối chiếu nét gãy).',
@@ -68,6 +70,8 @@ export const HOAHOC_TRUE_FALSE = [
     number: 5,
     page: 6,
     topic: 'dai-cuong-huu-co',
+    image: './assets/hoahoc/fig/tf-5-3methylbutanoic.jpg',
+    imageCaption: 'Công thức cấu tạo khung carbon của chất X (Câu 5)',
     source: 'Đề cương ôn tập Cuối kì I Hoá học 11, trang 6',
     passageSummary:
       'Cho hợp chất hữu cơ X có công thức cấu tạo khung carbon (CH₃)₂CH–CH₂–COOH (3-methylbutanoic acid). (Xem ảnh Trang 6 để đối chiếu hình vẽ).',
@@ -83,6 +87,8 @@ export const HOAHOC_TRUE_FALSE = [
     number: 6,
     page: 6,
     topic: 'nitrogen-sulfur',
+    image: './assets/hoahoc/fig/tf-6-h2so4-process.jpg',
+    imageCaption: 'Sơ đồ sản xuất H₂SO₄ theo phương pháp tiếp xúc (Câu 6)',
     source: 'Đề cương ôn tập Cuối kì I Hoá học 11, trang 6',
     passageSummary:
       'Sơ đồ sản xuất H₂SO₄ 98% từ sulfur theo phương pháp tiếp xúc gồm 3 giai đoạn: (1) Đốt S tạo SO₂; (2) Oxi hóa SO₂ thành SO₃ (V₂O₅, 450–500°C); (3) Hấp thụ SO₃ bằng chất X (H₂SO₄ đặc) tạo oleum Y rồi pha loãng.',
@@ -98,6 +104,8 @@ export const HOAHOC_TRUE_FALSE = [
     number: 7,
     page: 6,
     topic: 'nitrogen-sulfur',
+    image: './assets/hoahoc/fig/tf-6-h2so4-process.jpg',
+    imageCaption: 'Sơ đồ sản xuất H₂SO₄ theo phương pháp tiếp xúc (Câu 7)',
     source: 'Đề cương ôn tập Cuối kì I Hoá học 11, trang 6',
     passageSummary:
       'Sơ đồ sản xuất H₂SO₄ 98% từ sulfur theo phương pháp tiếp xúc (tương tự Câu 6).',

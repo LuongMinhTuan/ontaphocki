@@ -5,7 +5,8 @@ import {
   formatScore,
   formatTime,
   getTopicLabel,
-  renderTimelineDiagram
+  renderTimelineDiagram,
+  renderQuestionFigures
 } from './components.js';
 import { icon } from './icons.js';
 
@@ -148,6 +149,7 @@ function renderExamTaking(examState, subjectData) {
                 </div>
 
                 <p class="q-prompt">${escapeHtml(q.question)}</p>
+${renderQuestionFigures(q)}
 
                 <div class="options-grid">
                   ${q.options
@@ -204,6 +206,7 @@ function renderExamTaking(examState, subjectData) {
                 </div>
 
                 ${q.timeline ? renderTimelineDiagram(q.timeline) : ''}
+${renderQuestionFigures(q)}
 
                 <div class="tf-list">
                   ${q.statements
@@ -267,6 +270,7 @@ function renderExamTaking(examState, subjectData) {
                 </div>
               </div>
               <p class="q-prompt">${escapeHtml(q.title)}</p>
+${renderQuestionFigures(q)}
               <textarea
                 class="essay-textarea"
                 placeholder="Nhập dàn ý hoặc bài làm tự luận của bạn..."
@@ -435,6 +439,7 @@ function renderExamResult(examState, subjectData) {
                 </button>
               </div>
               <p class="q-prompt">${escapeHtml(q.question)}</p>
+${renderQuestionFigures(q)}
               <div class="options-grid">
                 ${q.options
                   .map((opt, optIdx) => {
@@ -483,6 +488,7 @@ function renderExamResult(examState, subjectData) {
               </div>
 
               ${q.timeline ? renderTimelineDiagram(q.timeline) : ''}
+${renderQuestionFigures(q)}
 
               <div class="tf-list">
                 ${q.statements
@@ -528,6 +534,7 @@ function renderExamResult(examState, subjectData) {
                       <button class="btn btn-sm" data-action="open-scan" data-page="${q.page || subjectData.essayScanPage}">${icon('image')} Trang ${q.page || subjectData.essayScanPage}</button>
                     </div>
                     <p class="q-prompt">${escapeHtml(q.title)}</p>
+${renderQuestionFigures(q)}
 
                     <div class="passage-box">
                       <strong>Bài làm của bạn:</strong>

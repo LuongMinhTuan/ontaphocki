@@ -58,7 +58,45 @@ export function renderTimelineDiagram(timeline) {
   `;
 }
 
-export function renderScanModal(modalPage, subjectId = 'lich-su') {
+export function renderQuestionFigures(q) {
+  const figs = q?.images || (q?.image ? [{ src: q.image, caption: q.imageCaption }] : []);
+  if (!figs.length) return '';
+  const itemsHtml = figs
+    .map(
+      (fig) => `
+      <figure class="q-figure">
+        <img
+          src="${escapeHtml(fig.src)}"
+          alt="${escapeHtml(fig.caption || 'Hình minh họa câu hỏi')}"
+          loading="lazy"
+          data-action="open-figure"
+          data-src="${escapeHtml(fig.src)}"
+          data-caption="${escapeHtml(fig.caption || 'Hình minh họa câu hỏi')}"
+        />
+        ${fig.caption ? `<figcaption>${escapeHtml(fig.caption)} • Nhấn để phóng to</figcaption>` : `<figcaption>Nhấn để phóng to hình</figcaption>`}
+      </figure>
+    `
+    )
+    .join('');
+  return figs.length > 1 ? `<div class="q-figure-grid">${itemsHtml}</div>` : itemsHtml;
+}
+
+export function renderScanModal(modalPage, subjectId = 'lich-su', modalFigure = null) {
+  if (modalFigure) {
+    return `
+      <div class="modal-backdrop" data-action="close-modal">
+        <div class="modal-panel" onclick="event.stopPropagation()">
+          <div class="modal-head">
+            <strong>${icon('image')} ${escapeHtml(modalFigure.caption || 'Hình minh họa câu hỏi')}</strong>
+            <button class="btn btn-sm" data-action="close-modal">Đóng</button>
+          </div>
+          <div class="modal-body">
+            <img src="${escapeHtml(modalFigure.src)}" alt="${escapeHtml(modalFigure.caption || 'Hình minh họa')}" />
+          </div>
+        </div>
+      </div>
+    `;
+  }
   if (!modalPage) return '';
   const data = getSubjectData(subjectId);
   return `

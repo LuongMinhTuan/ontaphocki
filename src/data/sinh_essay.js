@@ -56,6 +56,12 @@ export const SINH_ESSAYS = [
     number: 4,
     page: 5,
     topic: 'trao-doi-chat-tv',
+    images: [
+      { src: './assets/sinh/fig/sa-3-tubes.jpg', caption: '4 ống nghiệm thí nghiệm CO₂ (Câu 3)' },
+      { src: './assets/sinh/fig/sa-4-chloroplast.jpg', caption: 'Cấu trúc lục lạp (Câu 4)' },
+      { src: './assets/sinh/fig/sa-5-digestive.jpg', caption: 'Hệ tiêu hóa ở người (Câu 5)' },
+      { src: './assets/sinh/fig/sa-8-homeostasis.jpg', caption: 'Sơ đồ cân bằng nội môi (Câu 8)' }
+    ],
     title: 'Tổng hợp đáp án nhanh Phần III: Trả lời ngắn (Câu 1–10, trang 5–6).',
     maxPoints: 1.5,
     rubric: [

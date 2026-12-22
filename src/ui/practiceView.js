@@ -1,6 +1,6 @@
 import { getSubjectData, getQuestionPage } from '../data/catalog.js';
 import { calculateMoetTrueFalseScore } from '../engine/exam.js';
-import { escapeHtml, getTopicLabel, renderTimelineDiagram, formatScore } from './components.js';
+import { escapeHtml, getTopicLabel, renderTimelineDiagram, renderQuestionFigures, formatScore } from './components.js';
 import { icon } from './icons.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -240,6 +240,7 @@ function renderMcqCard(q, appState, revealAll, subjectData) {
       </div>
 
       <p class="q-prompt">${escapeHtml(q.question)}</p>
+      ${renderQuestionFigures(q)}
 
       <div class="options-grid">
         ${q.options
@@ -325,6 +326,7 @@ function renderTfCard(q, appState, revealAll, subjectData) {
       </div>
 
       ${q.timeline ? renderTimelineDiagram(q.timeline) : ''}
+      ${renderQuestionFigures(q)}
 
       <div class="tf-list">
         ${q.statements
@@ -420,6 +422,7 @@ function renderEssayStudyCard(q, appState, uiState, subjectData) {
       </div>
 
       <p class="q-prompt">${escapeHtml(q.title)}</p>
+      ${renderQuestionFigures(q)}
 
       ${
         isOpen

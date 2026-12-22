@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 
 import {
   HISTORY_MCQ,
@@ -154,6 +156,27 @@ test('generateMockExam & gradeMockExam for moet_2025 (24 TN + 4 TF = 10.0)', () 
   assert.equal(graded.mcqScore, 2.5);
   assert.equal(graded.tfScore, 1.85);
   assert.equal(graded.totalScore, 4.35);
+});
+
+test('All referenced question figure images exist on disk', () => {
+  const allItems = [
+    ...HOAHOC_MCQ,
+    ...HOAHOC_TRUE_FALSE,
+    ...HOAHOC_ESSAYS,
+    ...SINH_MCQ,
+    ...SINH_TRUE_FALSE,
+    ...SINH_ESSAYS
+  ];
+  let checkedCount = 0;
+  for (const item of allItems) {
+    const figs = item.images || (item.image ? [{ src: item.image }] : []);
+    for (const fig of figs) {
+      const diskPath = path.resolve(process.cwd(), fig.src);
+      assert.ok(fs.existsSync(diskPath), `Missing image asset: ${fig.src} (from ${item.id})`);
+      checkedCount++;
+    }
+  }
+  assert.ok(checkedCount >= 18, `Expected at least 18 figure references, found ${checkedCount}`);
 });
 
 test('Tin hoc 11 question bank integrity & mock exam scoring', () => {

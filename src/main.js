@@ -32,6 +32,7 @@ const uiState = {
   view: 'hub', // 'hub' | 'practice' | 'exam' | 'knowledge'
   currentSubjectId: 'lich-su',
   modalPage: null,
+  modalFigure: null,
   expandedSoonSubject: null,
   practice: {
     partFilter: 'all',
@@ -200,7 +201,7 @@ function render() {
     <main class="container main-content">
       ${bodyHtml}
     </main>
-    ${renderScanModal(uiState.modalPage, uiState.currentSubjectId)}
+    ${renderScanModal(uiState.modalPage, uiState.currentSubjectId, uiState.modalFigure)}
   `;
 }
 
@@ -267,12 +268,23 @@ function handleAction(target) {
       break;
     }
     case 'open-scan': {
+      uiState.modalFigure = null;
       uiState.modalPage = Number(target.dataset.page);
+      render();
+      break;
+    }
+    case 'open-figure': {
+      uiState.modalPage = null;
+      uiState.modalFigure = {
+        src: target.dataset.src,
+        caption: target.dataset.caption
+      };
       render();
       break;
     }
     case 'close-modal': {
       uiState.modalPage = null;
+      uiState.modalFigure = null;
       render();
       break;
     }
@@ -533,8 +545,9 @@ appRoot.addEventListener('change', (event) => {
 });
 
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && uiState.modalPage) {
+  if (event.key === 'Escape' && (uiState.modalPage || uiState.modalFigure)) {
     uiState.modalPage = null;
+    uiState.modalFigure = null;
     render();
   }
 });

@@ -1317,6 +1317,47 @@ button {
   margin-top: 6px;
 }
 
+/* Inline Question Figure */
+.q-figure {
+  margin: 12px 0 14px;
+  padding: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  text-align: center;
+}
+
+.q-figure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 12px 0 14px;
+}
+
+.q-figure-grid .q-figure {
+  margin: 0;
+}
+
+.q-figure img {
+  max-width: 100%;
+  max-height: 360px;
+  width: auto;
+  height: auto;
+  border-radius: 7px;
+  background: #fff;
+  cursor: zoom-in;
+  display: block;
+  margin: 0 auto;
+  box-shadow: var(--shadow-sm);
+}
+
+.q-figure figcaption {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
 /* Scan Gallery Thumbnails */
 .scan-gallery {
   display: grid;

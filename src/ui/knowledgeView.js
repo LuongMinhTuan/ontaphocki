@@ -1,5 +1,5 @@
 import { getSubjectData } from '../data/catalog.js';
-import { escapeHtml, formatScore } from './components.js';
+import { escapeHtml, formatScore, renderQuestionFigures } from './components.js';
 import { icon } from './icons.js';
 
 const KEY_BATTLES = [
@@ -137,6 +137,7 @@ export function renderKnowledgeView(subjectId = 'lich-su') {
             <span class="q-number">Bài ${es.number}: ${escapeHtml(es.title)}</span>
             <span class="badge badge-part">${formatScore(es.maxPoints)} điểm</span>
           </div>
+          ${renderQuestionFigures(es)}
           <div class="rubric-list">
             ${es.rubric
               .map(
