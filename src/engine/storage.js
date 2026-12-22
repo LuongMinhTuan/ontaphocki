@@ -10,6 +10,7 @@ function createDefaultState() {
     practice: {
       mcqAnswers: {},
       tfAnswers: {},
+      shortAnswers: {}, // { [id]: { value: string, isCorrect: boolean } }
       essayRatings: {}
     },
     wrongBank: [],
@@ -27,6 +28,7 @@ export function loadState() {
       practice: {
         mcqAnswers: parsed?.practice?.mcqAnswers || {},
         tfAnswers: parsed?.practice?.tfAnswers || {},
+        shortAnswers: parsed?.practice?.shortAnswers || {},
         essayRatings: parsed?.practice?.essayRatings || {}
       },
       wrongBank: Array.isArray(parsed?.wrongBank) ? parsed.wrongBank : [],
@@ -62,6 +64,7 @@ export function resetPracticeProgress(state) {
   state.practice = {
     mcqAnswers: {},
     tfAnswers: {},
+    shortAnswers: {},
     essayRatings: {}
   };
   saveState(state);

@@ -40,9 +40,9 @@ export const SUBJECTS = [
     icon: 'flask',
     shortDesc: 'Cân bằng hoá học, Nitrogen – Sulfur và đại cương Hoá học hữu cơ (MS/IR, tách chất).',
     sourceLabel: 'Nguồn: Đề cương ôn tập Cuối kì I Hoá học 11 (8 trang)',
-    statsSummary: '51 câu Trắc nghiệm • 7 câu Đúng/Sai • 5 mục Tự luận & Trả lời ngắn',
+    statsSummary: '51 câu Trắc nghiệm • 7 câu Đúng/Sai • 14 câu Trả lời ngắn • 4 Tự luận',
     moetStructure: {
-      note: 'Hỗ trợ cả 2 cấu trúc: Đề chuẩn Bộ GD&ĐT 2025 (24 TN + 4 Đ/S) và Đề Học kì (12 TN + 4 Đ/S + 2 Tự luận).'
+      note: 'Hỗ trợ cấu trúc Bộ GD&ĐT 2025: 18 TN (4,5đ) + 4 Đ/S (4,0đ) + 6 Trả lời ngắn (1,5đ) và Đề Học kì.'
     }
   },
   {
@@ -54,9 +54,9 @@ export const SUBJECTS = [
     icon: 'leaf',
     shortDesc: 'Trao đổi chất & chuyển hoá ở thực vật, tiêu hoá, hô hấp, tuần hoàn, miễn dịch & nội môi.',
     sourceLabel: 'Nguồn: Đề cương ôn tập Cuối kì I Sinh học 11 (6 trang)',
-    statsSummary: '45 câu Trắc nghiệm • 4 câu Đúng/Sai • 4 mục Tự luận & Trả lời ngắn',
+    statsSummary: '45 câu Trắc nghiệm • 4 câu Đúng/Sai • 10 câu Trả lời ngắn • 3 Tự luận',
     moetStructure: {
-      note: 'Hỗ trợ cả 2 cấu trúc: Đề chuẩn Bộ GD&ĐT 2025 (24 TN + 4 Đ/S) và Đề Học kì (12 TN + 4 Đ/S + 2 Tự luận).'
+      note: 'Hỗ trợ cấu trúc Bộ GD&ĐT 2025: 18 TN (4,5đ) + 4 Đ/S (4,0đ) + 6 Trả lời ngắn (1,5đ) và Đề Học kì.'
     }
   },
   {

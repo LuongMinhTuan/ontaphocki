@@ -14,12 +14,14 @@ import {
 import {
   HOAHOC_MCQ,
   HOAHOC_TRUE_FALSE,
+  HOAHOC_SHORT,
   HOAHOC_ESSAYS,
   HOAHOC_KNOWLEDGE
 } from './hoahoc11.js';
 import {
   SINH_MCQ,
   SINH_TRUE_FALSE,
+  SINH_SHORT,
   SINH_ESSAYS,
   SINH_KNOWLEDGE
 } from './sinh11.js';
@@ -32,6 +34,7 @@ export const SUBJECT_DATA = {
     topics: HISTORY_TOPICS,
     mcqs: HISTORY_MCQ,
     trueFalse: HISTORY_TRUE_FALSE,
+    shortAnswers: [],
     essays: HISTORY_ESSAYS,
     knowledge: KNOWLEDGE_MODULES,
     scanDir: './assets/pages',
@@ -47,6 +50,7 @@ export const SUBJECT_DATA = {
     topics: TINHOC_TOPICS,
     mcqs: TINHOC_MCQ,
     trueFalse: TINHOC_TRUE_FALSE,
+    shortAnswers: [],
     essays: TINHOC_ESSAYS,
     knowledge: TINHOC_KNOWLEDGE,
     scanDir: './assets/tinhoc',
@@ -62,6 +66,7 @@ export const SUBJECT_DATA = {
     topics: HOAHOC_TOPICS,
     mcqs: HOAHOC_MCQ,
     trueFalse: HOAHOC_TRUE_FALSE,
+    shortAnswers: HOAHOC_SHORT,
     essays: HOAHOC_ESSAYS,
     knowledge: HOAHOC_KNOWLEDGE,
     scanDir: './assets/hoahoc',
@@ -77,6 +82,7 @@ export const SUBJECT_DATA = {
     topics: SINH_TOPICS,
     mcqs: SINH_MCQ,
     trueFalse: SINH_TRUE_FALSE,
+    shortAnswers: SINH_SHORT,
     essays: SINH_ESSAYS,
     knowledge: SINH_KNOWLEDGE,
     scanDir: './assets/sinh',

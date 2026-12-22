@@ -1,6 +1,8 @@
 import { getSubjectData } from './data/catalog.js';
 import {
   EXAM_PRESETS,
+  getPresetsForSubject,
+  checkShortAnswer,
   generateMockExam,
   gradeMockExam,
   roundScore
@@ -50,6 +52,7 @@ const uiState = {
     responses: {
       mcq: {},
       tf: {},
+      short: {},
       essayTexts: {},
       essayRubricChecks: {},
       essaySelfScores: {}
@@ -109,6 +112,9 @@ function finalizeExamSubmission() {
   for (const d of result.tfDetails) {
     if (d.correctCount < 4) toggleWrongBank(persistedState, d.id, true);
   }
+  for (const d of result.shortDetails || []) {
+    if (!d.isCorrect) toggleWrongBank(persistedState, d.id, true);
+  }
 
   const curSubject = getSubjectData(uiState.currentSubjectId);
   recordExamResult(persistedState, {
@@ -122,6 +128,8 @@ function finalizeExamSubmission() {
     mcqMax: result.mcqMax,
     tfScore: result.tfScore,
     tfMax: result.tfMax,
+    shortScore: result.shortScore,
+    shortMax: result.shortMax,
     essayScore: result.essayScore,
     essayMax: result.essayMax,
     totalScore: result.totalScore
@@ -230,9 +238,11 @@ function handleAction(target) {
       uiState.practice.partFilter = 'all';
       uiState.practice.focusIndex = 0;
       uiState.modalPage = null;
+      uiState.modalFigure = null;
       stopExamTimer();
       uiState.exam.activeExam = null;
       uiState.exam.submittedResult = null;
+      uiState.exam.selectedPresetId = getPresetsForSubject(getSubjectData(uiState.currentSubjectId))[0].id;
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       break;
@@ -245,9 +255,11 @@ function handleAction(target) {
         uiState.practice.partFilter = 'all';
         uiState.practice.focusIndex = 0;
         uiState.modalPage = null;
+        uiState.modalFigure = null;
         stopExamTimer();
         uiState.exam.activeExam = null;
         uiState.exam.submittedResult = null;
+        uiState.exam.selectedPresetId = getPresetsForSubject(getSubjectData(nextSub))[0].id;
       }
       render();
       break;
@@ -379,6 +391,21 @@ function handleAction(target) {
       render();
       break;
     }
+    case 'check-practice-short': {
+      const qid = target.dataset.qid;
+      const subjectData = getSubjectData(uiState.currentSubjectId);
+      const q = (subjectData.shortAnswers || []).find((item) => item.id === qid);
+      if (!q) return;
+      const inputEl = document.getElementById(`input-${qid}`);
+      const value = inputEl ? inputEl.value : '';
+      const isCorrect = checkShortAnswer(q, value);
+      if (!persistedState.practice.shortAnswers) persistedState.practice.shortAnswers = {};
+      persistedState.practice.shortAnswers[qid] = { value, isCorrect };
+      saveState(persistedState);
+      toggleWrongBank(persistedState, qid, !isCorrect);
+      render();
+      break;
+    }
     case 'toggle-essay-open': {
       const qid = target.dataset.qid;
       const cur = uiState.practice.openEssays[qid] !== false;
@@ -405,11 +432,14 @@ function handleAction(target) {
     }
     case 'start-exam': {
       const subjectData = getSubjectData(uiState.currentSubjectId);
-      const preset = EXAM_PRESETS[uiState.exam.selectedPresetId] || EXAM_PRESETS.hk1_outline;
+      const compatiblePresets = getPresetsForSubject(subjectData);
+      const preset = compatiblePresets.find((p) => p.id === uiState.exam.selectedPresetId) || compatiblePresets[0];
+      uiState.exam.selectedPresetId = preset.id;
       const exam = generateMockExam({
         presetId: preset.id,
         mcqPool: subjectData.mcqs,
         tfPool: subjectData.trueFalse,
+        shortPool: subjectData.shortAnswers || [],
         essayPool: subjectData.essays,
         shuffleOptions: uiState.exam.shuffleOptions
       });
@@ -417,6 +447,7 @@ function handleAction(target) {
       uiState.exam.responses = {
         mcq: {},
         tf: {},
+        short: {},
         essayTexts: {},
         essayRubricChecks: {},
         essaySelfScores: {}
@@ -458,6 +489,12 @@ function handleAction(target) {
       if (!uiState.exam.responses.tf[qid]) uiState.exam.responses.tf[qid] = {};
       uiState.exam.responses.tf[qid][key] = val;
       render();
+      break;
+    }
+    case 'exam-short-input': {
+      const qid = target.dataset.qid;
+      if (!uiState.exam.responses.short) uiState.exam.responses.short = {};
+      uiState.exam.responses.short[qid] = target.value;
       break;
     }
     case 'exam-essay-input': {
@@ -527,8 +564,20 @@ appRoot.addEventListener('click', (event) => {
 appRoot.addEventListener('input', (event) => {
   const target = event.target.closest('[data-action]');
   if (!target) return;
-  if (target.dataset.action === 'set-search' || target.dataset.action === 'exam-essay-input') {
+  if (
+    target.dataset.action === 'set-search' ||
+    target.dataset.action === 'exam-essay-input' ||
+    target.dataset.action === 'exam-short-input'
+  ) {
     handleAction(target);
+  }
+});
+
+appRoot.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && event.target.dataset?.shortInput) {
+    event.preventDefault();
+    const btn = appRoot.querySelector(`[data-action="check-practice-short"][data-qid="${event.target.dataset.shortInput}"]`);
+    if (btn) handleAction(btn);
   }
 });
 

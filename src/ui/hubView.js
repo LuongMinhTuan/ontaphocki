@@ -11,9 +11,11 @@ function getSubjectProgress(appState, subjectId) {
     const ans = appState.practice.tfAnswers[q.id];
     return ans && Object.keys(ans).length === 4;
   }).length;
+  const shortList = data.shortAnswers || [];
+  const shortDone = shortList.filter((q) => appState.practice.shortAnswers?.[q.id] !== undefined).length;
   const essayDone = data.essays.filter((q) => appState.practice.essayRatings[q.id] === 'mastered').length;
-  const totalItems = data.mcqs.length + data.trueFalse.length + data.essays.length;
-  const completedItems = mcqDone + tfDone + essayDone;
+  const totalItems = data.mcqs.length + data.trueFalse.length + shortList.length + data.essays.length;
+  const completedItems = mcqDone + tfDone + shortDone + essayDone;
   const pct = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
   return { mcqDone, mcqCorrect, totalItems, completedItems, pct };
 }
@@ -215,7 +217,13 @@ export function renderHubView(appState, uiState) {
                 <td>${escapeHtml(item.presetName)}</td>
                 <td>${formatScore(item.mcqScore)} / ${formatScore(item.mcqMax)}</td>
                 <td>${formatScore(item.tfScore)} / ${formatScore(item.tfMax)}</td>
-                <td>${item.essayMax > 0 ? `${formatScore(item.essayScore)} / ${formatScore(item.essayMax)}` : '—'}</td>
+                <td>${
+                  item.shortMax > 0
+                    ? `${formatScore(item.shortScore)} / ${formatScore(item.shortMax)} (TLN)`
+                    : item.essayMax > 0
+                      ? `${formatScore(item.essayScore)} / ${formatScore(item.essayMax)}`
+                      : '—'
+                }</td>
                 <td><span class="badge ${item.totalScore >= 8 ? 'badge-ready' : item.totalScore >= 5 ? 'badge-part' : 'badge-danger'}">${formatScore(item.totalScore)} / 10</span></td>
               </tr>
             `

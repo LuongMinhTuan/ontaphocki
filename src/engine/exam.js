@@ -12,6 +12,8 @@ export const EXAM_PRESETS = {
     mcqPointsEach: 0.25,
     tfCount: 4,
     tfPointsMaxEach: 1.0,
+    shortCount: 0,
+    shortPointsEach: 0,
     essayCount: 2,
     essayPointsEach: 1.5,
     totalPoints: 10.0
@@ -25,11 +27,62 @@ export const EXAM_PRESETS = {
     mcqPointsEach: 0.25,
     tfCount: 4,
     tfPointsMaxEach: 1.0,
+    shortCount: 0,
+    shortPointsEach: 0,
+    essayCount: 0,
+    essayPointsEach: 0,
+    totalPoints: 10.0
+  },
+  moet_2025_short: {
+    id: 'moet_2025_short',
+    name: 'Đề chuẩn Bộ GD&ĐT KHTN (18 TN + 4 Đ/S + 6 TLN)',
+    description: 'Chuẩn Bộ GD&ĐT từ 2025 cho môn Hoá học, Sinh học, Vật lí: 18 câu Trắc nghiệm (4,5đ) + 4 câu Đúng/Sai (4,0đ) + 6 câu Trả lời ngắn (1,5đ).',
+    durationMinutes: 50,
+    mcqCount: 18,
+    mcqPointsEach: 0.25,
+    tfCount: 4,
+    tfPointsMaxEach: 1.0,
+    shortCount: 6,
+    shortPointsEach: 0.25,
     essayCount: 0,
     essayPointsEach: 0,
     totalPoints: 10.0
   }
 };
+
+/**
+ * Chuẩn hóa đáp án Trả lời ngắn để so khớp linh hoạt (dấu phẩy/chấm thập phân, khoảng trắng, chữ hoa/thường, đơn vị).
+ */
+export function normalizeShortAnswer(raw) {
+  return String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .replaceAll(',', '.')
+    .replaceAll('%', '')
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * Kiểm tra đáp án Trả lời ngắn người dùng nhập có khớp với đáp án chuẩn hay không.
+ */
+export function checkShortAnswer(question, userInput) {
+  const normUser = normalizeShortAnswer(userInput);
+  if (!normUser) return false;
+  const acceptedList = question.acceptedAnswers?.length
+    ? question.acceptedAnswers
+    : [question.answer];
+
+  for (const acc of acceptedList) {
+    const normAcc = normalizeShortAnswer(acc);
+    if (normUser === normAcc) return true;
+    const numUser = Number(normUser);
+    const numAcc = Number(normAcc);
+    if (Number.isFinite(numUser) && Number.isFinite(numAcc) && Math.abs(numUser - numAcc) < 1e-6) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /**
  * Quy tắc tính điểm lũy tiến cho mỗi câu Trắc nghiệm Đúng - Sai theo Bộ GD&ĐT:
@@ -112,12 +165,24 @@ function pickBalanced(items, count, rng = Math.random) {
 }
 
 /**
+ * Lấy danh sách preset phù hợp với ngân hàng câu hỏi của môn học.
+ */
+export function getPresetsForSubject(subjectData) {
+  const hasShort = (subjectData?.shortAnswers?.length || 0) >= 6;
+  if (hasShort) {
+    return [EXAM_PRESETS.moet_2025_short, EXAM_PRESETS.hk1_outline, EXAM_PRESETS.moet_2025];
+  }
+  return [EXAM_PRESETS.hk1_outline, EXAM_PRESETS.moet_2025];
+}
+
+/**
  * Tạo đề thi thử hoàn chỉnh từ ngân hàng câu hỏi.
  */
 export function generateMockExam({
   presetId = 'hk1_outline',
   mcqPool,
   tfPool,
+  shortPool = [],
   essayPool = [],
   shuffleOptions = true,
   rng = Math.random
@@ -127,6 +192,10 @@ export function generateMockExam({
     shuffleOptions ? shuffleMcqOptions(q, rng) : { ...q }
   );
   const selectedTf = pickBalanced(tfPool, preset.tfCount, rng).map((q) => ({ ...q }));
+  const selectedShort =
+    preset.shortCount > 0 && shortPool.length > 0
+      ? pickBalanced(shortPool, preset.shortCount, rng).map((q) => ({ ...q }))
+      : [];
   const selectedEssay =
     preset.essayCount > 0 ? shuffleArray(essayPool, rng).slice(0, preset.essayCount) : [];
 
@@ -137,6 +206,7 @@ export function generateMockExam({
     createdAt: new Date().toISOString(),
     mcqs: selectedMcq,
     trueFalse: selectedTf,
+    shortAnswers: selectedShort,
     essays: selectedEssay
   };
 }
@@ -147,12 +217,11 @@ export function roundScore(value) {
 
 /**
  * Chấm điểm bài thi thử theo đúng quy chuẩn Bộ GD&ĐT.
- * @param {object} exam - Đề thi đã tạo
- * @param {object} responses - { mcq: { [id]: number }, tf: { [id]: { a?: boolean, b?: boolean, c?: boolean, d?: boolean } }, essaySelfScores: { [id]: number }, essayTexts: { [id]: string } }
  */
 export function gradeMockExam(exam, responses = {}) {
   const mcqAnswers = responses.mcq || {};
   const tfAnswers = responses.tf || {};
+  const shortResponses = responses.short || {};
   const essaySelfScores = responses.essaySelfScores || {};
 
   let mcqCorrect = 0;
@@ -170,7 +239,6 @@ export function gradeMockExam(exam, responses = {}) {
       points: isCorrect ? exam.preset.mcqPointsEach : 0
     };
   });
-
   const mcqScore = roundScore(mcqCorrect * exam.preset.mcqPointsEach);
 
   let tfScore = 0;
@@ -201,6 +269,24 @@ export function gradeMockExam(exam, responses = {}) {
   });
   tfScore = roundScore(tfScore);
 
+  const shortList = exam.shortAnswers || [];
+  let shortCorrect = 0;
+  const shortDetails = shortList.map((q) => {
+    const value = shortResponses[q.id] ?? '';
+    const isCorrect = checkShortAnswer(q, value);
+    if (isCorrect) shortCorrect++;
+    return {
+      id: q.id,
+      number: q.number,
+      topic: q.topic,
+      value,
+      correct: q.answer,
+      isCorrect,
+      points: isCorrect ? (exam.preset.shortPointsEach || 0.25) : 0
+    };
+  });
+  const shortScore = roundScore(shortCorrect * (exam.preset.shortPointsEach || 0));
+
   let essayScore = 0;
   const essayDetails = exam.essays.map((q) => {
     const maxPoints = exam.preset.essayPointsEach;
@@ -216,7 +302,7 @@ export function gradeMockExam(exam, responses = {}) {
   });
   essayScore = roundScore(essayScore);
 
-  const objectiveScore = roundScore(mcqScore + tfScore);
+  const objectiveScore = roundScore(mcqScore + tfScore + shortScore);
   const totalScore = roundScore(objectiveScore + essayScore);
 
   return {
@@ -227,12 +313,17 @@ export function gradeMockExam(exam, responses = {}) {
     mcqMax: roundScore(exam.mcqs.length * exam.preset.mcqPointsEach),
     tfScore,
     tfMax: roundScore(exam.trueFalse.length * exam.preset.tfPointsMaxEach),
+    shortCorrect,
+    shortTotal: shortList.length,
+    shortScore,
+    shortMax: roundScore(shortList.length * (exam.preset.shortPointsEach || 0)),
     essayScore,
     essayMax: roundScore(exam.essays.length * exam.preset.essayPointsEach),
     objectiveScore,
     totalScore,
     mcqDetails,
     tfDetails,
+    shortDetails,
     essayDetails
   };
 }

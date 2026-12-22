@@ -7,6 +7,9 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 
 export function renderPracticeView(appState, uiState) {
   const subjectData = getSubjectData(uiState.currentSubjectId);
+  const shortList = subjectData.shortAnswers || [];
+  const hasShort = shortList.length > 0;
+
   const { partFilter, topicFilter, searchQuery, revealAll, viewMode, focusIndex } = uiState.practice;
   const wrongSet = new Set(appState.wrongBank);
   const query = searchQuery.trim().toLowerCase();
@@ -20,6 +23,7 @@ export function renderPracticeView(appState, uiState) {
 
   const showMcq = partFilter === 'all' || partFilter === 'mcq' || partFilter === 'wrong';
   const showTf = partFilter === 'all' || partFilter === 'tf' || partFilter === 'wrong';
+  const showShort = hasShort && (partFilter === 'all' || partFilter === 'short' || partFilter === 'wrong');
   const showEssay = partFilter === 'all' || partFilter === 'essay';
 
   const filteredMcq = showMcq
@@ -37,6 +41,10 @@ export function renderPracticeView(appState, uiState) {
       )
     : [];
 
+  const filteredShort = showShort
+    ? shortList.filter((q) => matchesTopicAndQuery(q, [q.question, q.answer, `câu ${q.number}`]))
+    : [];
+
   const filteredEssay = showEssay
     ? subjectData.essays.filter((q) => matchesTopicAndQuery(q, [q.title, ...q.sampleOutline]))
     : [];
@@ -44,6 +52,7 @@ export function renderPracticeView(appState, uiState) {
   const combinedItems = [
     ...filteredMcq.map((item) => ({ kind: 'mcq', item })),
     ...filteredTf.map((item) => ({ kind: 'tf', item })),
+    ...filteredShort.map((item) => ({ kind: 'short', item })),
     ...filteredEssay.map((item) => ({ kind: 'essay', item }))
   ];
 
@@ -54,7 +63,11 @@ export function renderPracticeView(appState, uiState) {
   const mcqCorrectCount = subjectData.mcqs.filter((q) => appState.practice.mcqAnswers[q.id]?.isCorrect).length;
   const wrongCountInSubject =
     subjectData.mcqs.filter((q) => wrongSet.has(q.id)).length +
-    subjectData.trueFalse.filter((q) => wrongSet.has(q.id)).length;
+    subjectData.trueFalse.filter((q) => wrongSet.has(q.id)).length +
+    shortList.filter((q) => wrongSet.has(q.id)).length;
+
+  const totalCount =
+    subjectData.mcqs.length + subjectData.trueFalse.length + shortList.length + subjectData.essays.length;
 
   return `
     <div class="section-header">
@@ -80,7 +93,7 @@ export function renderPracticeView(appState, uiState) {
       <div class="filter-row">
         <div class="chip-group">
           <button class="chip ${partFilter === 'all' ? 'active' : ''}" data-action="set-part" data-part="all">
-            Tất cả (${subjectData.mcqs.length + subjectData.trueFalse.length + subjectData.essays.length})
+            Tất cả (${totalCount})
           </button>
           <button class="chip ${partFilter === 'mcq' ? 'active' : ''}" data-action="set-part" data-part="mcq">
             Phần I: Trắc nghiệm (${subjectData.mcqs.length})
@@ -88,8 +101,17 @@ export function renderPracticeView(appState, uiState) {
           <button class="chip ${partFilter === 'tf' ? 'active' : ''}" data-action="set-part" data-part="tf">
             Phần II: Đúng - Sai (${subjectData.trueFalse.length})
           </button>
+          ${
+            hasShort
+              ? `
+            <button class="chip ${partFilter === 'short' ? 'active' : ''}" data-action="set-part" data-part="short">
+              Phần III: Trả lời ngắn (${shortList.length})
+            </button>
+          `
+              : ''
+          }
           <button class="chip ${partFilter === 'essay' ? 'active' : ''}" data-action="set-part" data-part="essay">
-            Phần III: Tự luận (${subjectData.essays.length})
+            ${hasShort ? 'Phần IV' : 'Phần III'}: Tự luận (${subjectData.essays.length})
           </button>
           <button class="chip ${partFilter === 'wrong' ? 'active' : ''}" data-action="set-part" data-part="wrong">
             Cần ôn lại (${wrongCountInSubject})
@@ -119,7 +141,7 @@ export function renderPracticeView(appState, uiState) {
         ? `<div class="empty-state">Không có câu hỏi nào phù hợp với bộ lọc hiện tại.</div>`
         : viewMode === 'focus'
           ? renderFocusMode(combinedItems, safeFocusIndex, appState, uiState, revealAll, subjectData)
-          : renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiState, revealAll, subjectData)
+          : renderListMode(filteredMcq, filteredTf, filteredShort, filteredEssay, appState, uiState, revealAll, subjectData)
     }
   `;
 }
@@ -131,6 +153,7 @@ function renderFocusMode(combinedItems, focusIndex, appState, uiState, revealAll
   let cardHtml = '';
   if (current.kind === 'mcq') cardHtml = renderMcqCard(current.item, appState, revealAll, subjectData);
   else if (current.kind === 'tf') cardHtml = renderTfCard(current.item, appState, revealAll, subjectData);
+  else if (current.kind === 'short') cardHtml = renderShortCard(current.item, appState, revealAll, subjectData);
   else cardHtml = renderEssayStudyCard(current.item, appState, uiState, subjectData);
 
   return `
@@ -159,7 +182,8 @@ function renderFocusMode(combinedItems, focusIndex, appState, uiState, revealAll
   `;
 }
 
-function renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiState, revealAll, subjectData) {
+function renderListMode(filteredMcq, filteredTf, filteredShort, filteredEssay, appState, uiState, revealAll, subjectData) {
+  const hasShort = (subjectData.shortAnswers || []).length > 0;
   return `
     ${
       filteredMcq.length > 0
@@ -194,11 +218,27 @@ function renderListMode(filteredMcq, filteredTf, filteredEssay, appState, uiStat
     }
 
     ${
+      filteredShort.length > 0
+        ? `
+      <div class="section-header">
+        <div>
+          <h3 class="section-title" style="font-size:16.5px;">III. Trắc nghiệm Trả lời ngắn (Chuẩn Bộ GD&amp;ĐT 2025)</h3>
+          <p class="section-sub">Nhập kết quả số/ngắn gọn rồi bấm “Kiểm tra” (chấp nhận cả dấu phẩy và dấu chấm thập phân).</p>
+        </div>
+      </div>
+      <div class="questions-stack" style="margin-bottom:28px;">
+        ${filteredShort.map((q) => renderShortCard(q, appState, revealAll, subjectData)).join('')}
+      </div>
+    `
+        : ''
+    }
+
+    ${
       filteredEssay.length > 0
         ? `
       <div class="section-header">
         <div>
-          <h3 class="section-title" style="font-size:16.5px;">III. Tự luận trọng tâm</h3>
+          <h3 class="section-title" style="font-size:16.5px;">${hasShort ? 'IV' : 'III'}. Tự luận trọng tâm</h3>
           <p class="section-sub">Ôn theo dàn ý gợi ý và barem chấm điểm từng ý.</p>
         </div>
       </div>
@@ -396,6 +436,69 @@ function renderTfCard(q, appState, revealAll, subjectData) {
           })
           .join('')}
       </div>
+    </article>
+  `;
+}
+
+function renderShortCard(q, appState, revealAll, subjectData) {
+  const saved = appState.practice.shortAnswers?.[q.id];
+  const isWrongMarked = appState.wrongBank.includes(q.id);
+  const showResult = Boolean(saved) || revealAll;
+  const pageNum = getQuestionPage(subjectData, q);
+  const inputCls = saved
+    ? saved.isCorrect
+      ? 'short-answer-input is-correct'
+      : 'short-answer-input is-wrong'
+    : 'short-answer-input';
+
+  return `
+    <article class="q-card" id="${q.id}">
+      <div class="q-header">
+        <div class="q-tags">
+          <span class="q-number">Trả lời ngắn • Câu ${q.number}</span>
+          <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic, subjectData))}</span>
+          ${saved ? `<span class="badge ${saved.isCorrect ? 'badge-ready' : 'badge-danger'}">${saved.isCorrect ? 'Chính xác' : 'Chưa đúng'}</span>` : ''}
+        </div>
+        <div class="q-tools">
+          <button class="btn btn-sm" data-action="open-scan" data-page="${pageNum}">
+            ${icon('image')} Trang ${pageNum}
+          </button>
+          <button
+            class="btn btn-sm ${isWrongMarked ? 'btn-amber-soft' : ''}"
+            data-action="toggle-bookmark"
+            data-qid="${q.id}"
+          >
+            ${icon('flag')} ${isWrongMarked ? 'Đã lưu ôn' : 'Lưu ôn'}
+          </button>
+        </div>
+      </div>
+
+      <p class="q-prompt">${escapeHtml(q.question)}</p>
+      ${renderQuestionFigures(q)}
+
+      <div class="short-answer-box">
+        <input
+          type="text"
+          class="${inputCls}"
+          id="input-${q.id}"
+          placeholder="Nhập đáp án (ví dụ: 3, 42, 35,96...)"
+          value="${escapeHtml(saved?.value || '')}"
+          data-short-input="${q.id}"
+        />
+        <button class="btn btn-primary btn-sm" data-action="check-practice-short" data-qid="${q.id}">
+          ${icon('check')} Kiểm tra
+        </button>
+      </div>
+
+      ${
+        showResult
+          ? `
+        <div class="explanation-box">
+          <strong>Đáp án chuẩn: ${escapeHtml(q.answer)}.</strong> ${escapeHtml(q.explanation)}
+        </div>
+      `
+          : ''
+      }
     </article>
   `;
 }

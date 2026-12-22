@@ -75,25 +75,6 @@ export const HOAHOC_ESSAYS = [
       'Quỳ không đổi màu (tím) ⇒ C là H₂O.',
       'Quỳ hóa đỏ ⇒ A, D là acid. A tạo kết tủa trắng với BaCl₂ ⇒ A là H₂SO₄, D là HCl.'
     ]
-  },
-  {
-    id: 'hh-essay-5',
-    number: 5,
-    page: 7,
-    topic: 'can-bang-hoa-hoc',
-    image: './assets/hoahoc/fig/sa-14-structures.jpg',
-    imageCaption: 'Các công thức cấu tạo hợp chất hữu cơ (Phần III – Câu 14)',
-    title: 'III. Trả lời ngắn (Tổng hợp Câu 1–14): Tóm tắt đáp án nhanh các câu tính toán & đếm chất.',
-    maxPoints: 1.5,
-    rubric: [
-      { label: 'Cân bằng & pH (Câu 1–4)', points: 0.5, detail: 'Câu 1: 3 yếu tố (nồng độ, nhiệt độ, áp suất). Câu 2: 3 yếu tố (nhiệt độ, hơi nước, H₂). Câu 3: các ý đúng (1), (4), (5). Câu 4: 1,5 m³ từ pH 3→7 cần n(H⁺) = 1,5·10⁻³×10³ = 1,5 mol ⇒ m(CaO) = 0,75×56 = 42 g.' },
-      { label: 'N, S & Oleum (Câu 5–12)', points: 0.5, detail: 'Câu 5: N₂ có 3 cặp e dùng chung. Câu 6: 4 tính chất (khử, oxi hóa, không duy trì sự sống/hô hấp). Câu 7: 3 TN kết tủa (a, b, c). Câu 8: 4 chất (CuSO₄, HCl, HNO₃, AlCl₃). Câu 9: 3 giai đoạn. Câu 10: 6 chất. Câu 11: 6 chất (KBr, S, P, FeO, Cu; H₂SO₄ đặc oxi hóa). Câu 12: %S trong oleum = 35,96%.' },
-      { label: 'Đồng phân & CTPT (Câu 13–14)', points: 0.5, detail: 'Câu 13: C₃H₈O có 3 đồng phân (2 alcohol, 1 ether); C₄H₉Cl có 4; C₅H₁₂ có 3.' }
-    ],
-    sampleOutline: [
-      'Xem chi tiết Câu 1–14 ở ảnh Trang 6–7.',
-      'Chú ý bài oleum Câu 12: n(H⁺) = 2×0,2×0,15 = 0,06 mol trong 200 mL; áp dụng bảo toàn S để tính %S.'
-    ]
   }
 ];
 

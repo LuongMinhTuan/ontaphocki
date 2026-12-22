@@ -1,5 +1,5 @@
 import { getSubjectData, getQuestionPage } from '../data/catalog.js';
-import { EXAM_PRESETS } from '../engine/exam.js';
+import { getPresetsForSubject } from '../engine/exam.js';
 import {
   escapeHtml,
   formatScore,
@@ -28,7 +28,10 @@ export function renderExamView(uiState) {
 }
 
 function renderExamSetup(examState, subjectData) {
-  const presets = Object.values(EXAM_PRESETS);
+  const presets = getPresetsForSubject(subjectData);
+  const activePresetId = presets.some((p) => p.id === examState.selectedPresetId)
+    ? examState.selectedPresetId
+    : presets[0].id;
 
   return `
     <div class="section-header">
@@ -43,13 +46,13 @@ function renderExamSetup(examState, subjectData) {
         .map(
           (p) => `
         <button
-          class="preset-card ${examState.selectedPresetId === p.id ? 'selected' : ''}"
+          class="preset-card ${activePresetId === p.id ? 'selected' : ''}"
           data-action="select-preset"
           data-preset="${p.id}"
         >
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;">
-            <span class="badge ${p.id === 'moet_2025' ? 'badge-topic' : 'badge-part'}">${p.durationMinutes} phút • Thang ${p.totalPoints}đ</span>
-            ${examState.selectedPresetId === p.id ? '<span class="badge badge-ready">Đang chọn</span>' : ''}
+            <span class="badge ${p.id === 'moet_2025_short' ? 'badge-ready' : p.id === 'moet_2025' ? 'badge-topic' : 'badge-part'}">${p.durationMinutes} phút • Thang ${p.totalPoints}đ</span>
+            ${activePresetId === p.id ? '<span class="badge badge-ready">Đang chọn</span>' : ''}
           </div>
           <strong style="font-size:16.5px;">${escapeHtml(p.name)}</strong>
           <span style="font-size:13.5px;color:var(--text-muted);">${escapeHtml(p.description)}</span>
@@ -70,7 +73,7 @@ function renderExamSetup(examState, subjectData) {
           Trộn ngẫu nhiên thứ tự phương án A, B, C, D (tránh học vẹt vị trí đáp án)
         </label>
         <div style="font-size:13px;color:var(--text-soft);margin-top:4px;">
-          Đề thi tự động rút câu hỏi cân đối từ cả 3 chuyên đề của đề cương.
+          Đề thi tự động rút câu hỏi cân đối từ tất cả chuyên đề của đề cương.
         </div>
       </div>
 
@@ -84,20 +87,23 @@ function renderExamSetup(examState, subjectData) {
 function renderExamTaking(examState, subjectData) {
   const { activeExam, responses, flagged, secondsLeft } = examState;
   const isLowTime = secondsLeft <= 300;
+  const shortList = activeExam.shortAnswers || [];
 
-  const totalObjective = activeExam.mcqs.length + activeExam.trueFalse.length;
+  const totalObjective = activeExam.mcqs.length + activeExam.trueFalse.length + shortList.length;
   const answeredMcq = activeExam.mcqs.filter((q) => responses.mcq[q.id] !== undefined).length;
   const answeredTf = activeExam.trueFalse.filter((q) => {
     const map = responses.tf[q.id];
     return map && Object.keys(map).length === 4;
   }).length;
+  const answeredShort = shortList.filter((q) => String(responses.short?.[q.id] ?? '').trim().length > 0).length;
 
   return `
     <div class="section-header">
       <div>
         <h2 class="section-title">${escapeHtml(activeExam.preset.name)}</h2>
         <p class="section-sub">
-          Hoàn thành: ${answeredMcq}/${activeExam.mcqs.length} Trắc nghiệm • ${answeredTf}/${activeExam.trueFalse.length} Đúng/Sai
+          Hoàn thành: ${answeredMcq}/${activeExam.mcqs.length} TN • ${answeredTf}/${activeExam.trueFalse.length} Đ/S
+          ${shortList.length > 0 ? ` • ${answeredShort}/${shortList.length} TLN` : ''}
           ${activeExam.essays.length > 0 ? ` • ${activeExam.essays.length} Tự luận` : ''}
         </p>
       </div>
@@ -110,7 +116,7 @@ function renderExamTaking(examState, subjectData) {
           ${icon('clock')} <span id="mobile-exam-timer">${formatTime(secondsLeft)}</span>
         </span>
         <span style="font-size:12.5px;font-weight:700;color:var(--text-muted);">
-          ${answeredMcq + answeredTf}/${totalObjective} câu
+          ${answeredMcq + answeredTf + answeredShort}/${totalObjective} câu
         </span>
       </div>
       <div style="display:flex;gap:6px;">
@@ -149,7 +155,7 @@ function renderExamTaking(examState, subjectData) {
                 </div>
 
                 <p class="q-prompt">${escapeHtml(q.question)}</p>
-${renderQuestionFigures(q)}
+                ${renderQuestionFigures(q)}
 
                 <div class="options-grid">
                   ${q.options
@@ -206,7 +212,7 @@ ${renderQuestionFigures(q)}
                 </div>
 
                 ${q.timeline ? renderTimelineDiagram(q.timeline) : ''}
-${renderQuestionFigures(q)}
+                ${renderQuestionFigures(q)}
 
                 <div class="tf-list">
                   ${q.statements
@@ -250,6 +256,55 @@ ${renderQuestionFigures(q)}
           .join('')}
 
         ${
+          shortList.length > 0
+            ? `
+          <div class="passage-box" style="margin-top:8px;margin-bottom:0;">
+            <strong>Phần III. Trắc nghiệm trả lời ngắn (${formatScore(shortList.length * (activeExam.preset.shortPointsEach || 0.25))} điểm)</strong>
+            <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">
+              Mỗi câu đúng được ${formatScore(activeExam.preset.shortPointsEach || 0.25)} điểm. Chấp nhận cả dấu phẩy và dấu chấm thập phân.
+            </div>
+          </div>
+
+          ${shortList
+            .map((q, idx) => {
+              const val = responses.short?.[q.id] || '';
+              const isFlagged = flagged.includes(q.id);
+              return `
+                <article class="q-card" id="exam-short-${idx + 1}">
+                  <div class="q-header">
+                    <div class="q-tags">
+                      <span class="q-number">Phần III • Câu ${idx + 1}</span>
+                      <span class="badge badge-topic">${escapeHtml(getTopicLabel(q.topic, subjectData))}</span>
+                    </div>
+                    <button
+                      class="btn btn-sm ${isFlagged ? 'btn-amber-soft' : ''}"
+                      data-action="toggle-exam-flag"
+                      data-qid="${q.id}"
+                    >
+                      ${icon('flag')} ${isFlagged ? 'Đã gắn cờ' : 'Xem lại'}
+                    </button>
+                  </div>
+                  <p class="q-prompt">${escapeHtml(q.question)}</p>
+                  ${renderQuestionFigures(q)}
+                  <div class="short-answer-box">
+                    <input
+                      type="text"
+                      class="short-answer-input"
+                      placeholder="Nhập kết quả của bạn..."
+                      value="${escapeHtml(val)}"
+                      data-action="exam-short-input"
+                      data-qid="${q.id}"
+                    />
+                  </div>
+                </article>
+              `;
+            })
+            .join('')}
+        `
+            : ''
+        }
+
+        ${
           activeExam.essays.length > 0
             ? `
           <div class="passage-box" style="margin-top:8px;margin-bottom:0;">
@@ -270,7 +325,7 @@ ${renderQuestionFigures(q)}
                 </div>
               </div>
               <p class="q-prompt">${escapeHtml(q.title)}</p>
-${renderQuestionFigures(q)}
+              ${renderQuestionFigures(q)}
               <textarea
                 class="essay-textarea"
                 placeholder="Nhập dàn ý hoặc bài làm tự luận của bạn..."
@@ -294,7 +349,7 @@ ${renderQuestionFigures(q)}
           <span class="timer-value" id="exam-timer-display">${formatTime(secondsLeft)}</span>
         </div>
 
-        <div style="font-size:13px;font-weight:700;">Phiếu câu hỏi (${answeredMcq + answeredTf}/${totalObjective} khách quan)</div>
+        <div style="font-size:13px;font-weight:700;">Phiếu câu hỏi (${answeredMcq + answeredTf + answeredShort}/${totalObjective})</div>
 
         <div style="font-size:12px;color:var(--text-soft);margin-top:8px;">Phần I: Trắc nghiệm</div>
         <div class="nav-dots-grid">
@@ -335,6 +390,31 @@ ${renderQuestionFigures(q)}
             .join('')}
         </div>
 
+        ${
+          shortList.length > 0
+            ? `
+          <div style="font-size:12px;color:var(--text-soft);">Phần III: Trả lời ngắn</div>
+          <div class="nav-dots-grid">
+            ${shortList
+              .map((q, idx) => {
+                const isAns = String(responses.short?.[q.id] ?? '').trim().length > 0;
+                const isFlag = flagged.includes(q.id);
+                return `
+                  <button
+                    class="nav-dot ${isAns ? 'answered' : ''} ${isFlag ? 'flagged' : ''}"
+                    data-action="scroll-to"
+                    data-target="exam-short-${idx + 1}"
+                  >
+                    N${idx + 1}
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        `
+            : ''
+        }
+
         <button class="btn btn-primary" style="width:100%;margin-top:6px;" data-action="submit-exam">
           Nộp bài &amp; Chấm điểm
         </button>
@@ -345,6 +425,7 @@ ${renderQuestionFigures(q)}
 
 function renderExamResult(examState, subjectData) {
   const { activeExam, responses, submittedResult } = examState;
+  const shortList = activeExam.shortAnswers || [];
   const radius = 40;
   const circumference = 2 * Math.PI * radius;
   const ratio = Math.max(0, Math.min(1, submittedResult.totalScore / 10));
@@ -380,7 +461,7 @@ function renderExamResult(examState, subjectData) {
           ${
             submittedResult.essayMax > 0
               ? `<div style="font-size:12.5px;color:#cbd5e1;margin-top:4px;">
-                  Điểm khách quan: <strong>${formatScore(submittedResult.objectiveScore)}/${formatScore(submittedResult.mcqMax + submittedResult.tfMax)}đ</strong> • Hãy tự chấm Phần Tự luận bên dưới.
+                  Điểm khách quan: <strong>${formatScore(submittedResult.objectiveScore)}/${formatScore(submittedResult.mcqMax + submittedResult.tfMax + submittedResult.shortMax)}đ</strong> • Hãy tự chấm Phần Tự luận bên dưới.
                  </div>`
               : ''
           }
@@ -398,6 +479,17 @@ function renderExamResult(examState, subjectData) {
           <div class="score-stat-val">${formatScore(submittedResult.tfScore)} / ${formatScore(submittedResult.tfMax)}đ</div>
           <div class="score-stat-label">Lũy tiến chuẩn Bộ GD&amp;ĐT</div>
         </div>
+        ${
+          submittedResult.shortMax > 0
+            ? `
+          <div class="score-stat">
+            <div class="score-stat-label">Phần III: Trả lời ngắn</div>
+            <div class="score-stat-val">${formatScore(submittedResult.shortScore)} / ${formatScore(submittedResult.shortMax)}đ</div>
+            <div class="score-stat-label">${submittedResult.shortCorrect}/${submittedResult.shortTotal} câu đúng</div>
+          </div>
+        `
+            : ''
+        }
         ${
           submittedResult.essayMax > 0
             ? `
@@ -439,7 +531,7 @@ function renderExamResult(examState, subjectData) {
                 </button>
               </div>
               <p class="q-prompt">${escapeHtml(q.question)}</p>
-${renderQuestionFigures(q)}
+              ${renderQuestionFigures(q)}
               <div class="options-grid">
                 ${q.options
                   .map((opt, optIdx) => {
@@ -488,7 +580,7 @@ ${renderQuestionFigures(q)}
               </div>
 
               ${q.timeline ? renderTimelineDiagram(q.timeline) : ''}
-${renderQuestionFigures(q)}
+              ${renderQuestionFigures(q)}
 
               <div class="tf-list">
                 ${q.statements
@@ -518,6 +610,34 @@ ${renderQuestionFigures(q)}
         })
         .join('')}
 
+      ${shortList
+        .map((q, idx) => {
+          const detail = submittedResult.shortDetails[idx];
+          return `
+            <article class="q-card">
+              <div class="q-header">
+                <div class="q-tags">
+                  <span class="q-number">Phần III • Câu ${idx + 1} (TLN: Câu ${q.number})</span>
+                  <span class="badge ${detail.isCorrect ? 'badge-ready' : 'badge-danger'}">
+                    ${detail.isCorrect ? `+${formatScore(detail.points)}đ` : '0đ'}
+                  </span>
+                </div>
+                <button class="btn btn-sm" data-action="open-scan" data-page="${getQuestionPage(subjectData, q)}">
+                  ${icon('image')} Trang ${getQuestionPage(subjectData, q)}
+                </button>
+              </div>
+              <p class="q-prompt">${escapeHtml(q.question)}</p>
+              ${renderQuestionFigures(q)}
+              <div class="explanation-box">
+                <strong>Bạn nhập:</strong> ${escapeHtml(detail.value || '(Bỏ trống)')} •
+                <strong>Đáp án đúng: ${escapeHtml(detail.correct)}.</strong>
+                ${escapeHtml(q.explanation)}
+              </div>
+            </article>
+          `;
+        })
+        .join('')}
+
       ${
         activeExam.essays.length > 0
           ? activeExam.essays
@@ -534,7 +654,7 @@ ${renderQuestionFigures(q)}
                       <button class="btn btn-sm" data-action="open-scan" data-page="${q.page || subjectData.essayScanPage}">${icon('image')} Trang ${q.page || subjectData.essayScanPage}</button>
                     </div>
                     <p class="q-prompt">${escapeHtml(q.title)}</p>
-${renderQuestionFigures(q)}
+                    ${renderQuestionFigures(q)}
 
                     <div class="passage-box">
                       <strong>Bài làm của bạn:</strong>

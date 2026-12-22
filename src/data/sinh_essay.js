@@ -50,28 +50,6 @@ export const SINH_ESSAYS = [
       'Xơ vữa ⇒ tăng huyết áp, thiếu máu cục bộ, đột quỵ/nhồi máu cơ tim.',
       'Chu kì tim 0,8 s: nghỉ 0,4 s (giãn chung), co ít nghỉ nhiều.'
     ]
-  },
-  {
-    id: 'sh-essay-4',
-    number: 4,
-    page: 5,
-    topic: 'trao-doi-chat-tv',
-    images: [
-      { src: './assets/sinh/fig/sa-3-tubes.jpg', caption: '4 ống nghiệm thí nghiệm CO₂ (Câu 3)' },
-      { src: './assets/sinh/fig/sa-4-chloroplast.jpg', caption: 'Cấu trúc lục lạp (Câu 4)' },
-      { src: './assets/sinh/fig/sa-5-digestive.jpg', caption: 'Hệ tiêu hóa ở người (Câu 5)' },
-      { src: './assets/sinh/fig/sa-8-homeostasis.jpg', caption: 'Sơ đồ cân bằng nội môi (Câu 8)' }
-    ],
-    title: 'Tổng hợp đáp án nhanh Phần III: Trả lời ngắn (Câu 1–10, trang 5–6).',
-    maxPoints: 1.5,
-    rubric: [
-      { label: 'Câu 1–5 (Hô hấp, Quang hợp, Tiêu hóa)', points: 0.75, detail: 'Câu 1: 2 con đường (hiếu khí, lên men). Câu 2: 2 ATP (đường phân). Câu 3: Hình 1 (chỉ có ốc sên hô hấp thải CO₂). Câu 4: Vị trí số 4 (chất nền stroma tổng hợp glucose). Câu 5: Số 4 (ruột non – tiêu hóa hóa học chủ yếu).' },
-      { label: 'Câu 6–10 (Tuần hoàn, Nội môi, Miễn dịch)', points: 0.75, detail: 'Câu 6: 4 loài không có ống tiêu hóa (1, 2, 3, 5). Câu 7: Loài 4 (nhịp tim nhanh nhất 90 lần/phút ⇒ nhỏ nhất). Câu 8: Vị trí số 2 (bộ phận tiếp nhận kích thích). Câu 9: 5 thành phần không đặc hiệu (nước bọt, da, niêm mạc, đại thực bào, dịch nhầy). Câu 10: 2 phát biểu đúng (1 và 3).' }
-    ],
-    sampleOutline: [
-      '1: 2 | 2: 2 | 3: 1 | 4: 4 | 5: 4',
-      '6: 4 | 7: 4 | 8: 2 | 9: 5 | 10: 2'
-    ]
   }
 ];
 

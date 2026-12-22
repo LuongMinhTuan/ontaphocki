@@ -18,18 +18,21 @@ import {
 import {
   HOAHOC_MCQ,
   HOAHOC_TRUE_FALSE,
+  HOAHOC_SHORT,
   HOAHOC_ESSAYS,
   HOAHOC_KNOWLEDGE
 } from '../src/data/hoahoc11.js';
 import {
   SINH_MCQ,
   SINH_TRUE_FALSE,
+  SINH_SHORT,
   SINH_ESSAYS,
   SINH_KNOWLEDGE
 } from '../src/data/sinh11.js';
 import {
   EXAM_PRESETS,
   calculateMoetTrueFalseScore,
+  checkShortAnswer,
   shuffleMcqOptions,
   generateMockExam,
   gradeMockExam
@@ -162,9 +165,11 @@ test('All referenced question figure images exist on disk', () => {
   const allItems = [
     ...HOAHOC_MCQ,
     ...HOAHOC_TRUE_FALSE,
+    ...HOAHOC_SHORT,
     ...HOAHOC_ESSAYS,
     ...SINH_MCQ,
     ...SINH_TRUE_FALSE,
+    ...SINH_SHORT,
     ...SINH_ESSAYS
   ];
   let checkedCount = 0;
@@ -221,7 +226,8 @@ test('Tin hoc 11 question bank integrity & mock exam scoring', () => {
 test('Sinh hoc 11 question bank integrity & mock exam scoring', () => {
   assert.equal(SINH_MCQ.length, 45, 'Expected 45 MCQs');
   assert.equal(SINH_TRUE_FALSE.length, 4, 'Expected 4 True/False questions');
-  assert.equal(SINH_ESSAYS.length, 4, 'Expected 4 Essay/Summary topics');
+  assert.equal(SINH_SHORT.length, 10, 'Expected 10 Short Answer questions');
+  assert.equal(SINH_ESSAYS.length, 3, 'Expected 3 Essay topics');
   assert.equal(SINH_KNOWLEDGE.length, 3, 'Expected 3 Knowledge modules');
 
   const ids = new Set();
@@ -260,7 +266,8 @@ test('Sinh hoc 11 question bank integrity & mock exam scoring', () => {
 test('Hoa hoc 11 question bank integrity & mock exam scoring', () => {
   assert.equal(HOAHOC_MCQ.length, 51, 'Expected 51 MCQs');
   assert.equal(HOAHOC_TRUE_FALSE.length, 7, 'Expected 7 True/False questions');
-  assert.equal(HOAHOC_ESSAYS.length, 5, 'Expected 5 Essay/Summary topics');
+  assert.equal(HOAHOC_SHORT.length, 14, 'Expected 14 Short Answer questions');
+  assert.equal(HOAHOC_ESSAYS.length, 4, 'Expected 4 Essay topics');
   assert.equal(HOAHOC_KNOWLEDGE.length, 3, 'Expected 3 Knowledge modules');
 
   const ids = new Set();
@@ -293,5 +300,35 @@ test('Hoa hoc 11 question bank integrity & mock exam scoring', () => {
       exam.trueFalse.map((q) => [q.id, Object.fromEntries(q.statements.map((st) => [st.key, st.answer]))])
     )
   });
+  assert.equal(perfect.totalScore, 10.0);
+});
+
+test('Short answer normalization and moet_2025_short scoring (18 TN + 4 TF + 6 TLN = 10.0)', () => {
+  const oleumQ = HOAHOC_SHORT.find((q) => q.number === 12);
+  assert.ok(checkShortAnswer(oleumQ, '35,96'));
+  assert.ok(checkShortAnswer(oleumQ, '35.96%'));
+  assert.ok(checkShortAnswer(oleumQ, '  35,96 %  '));
+  assert.ok(!checkShortAnswer(oleumQ, '36'));
+
+  const exam = generateMockExam({
+    presetId: 'moet_2025_short',
+    mcqPool: HOAHOC_MCQ,
+    tfPool: HOAHOC_TRUE_FALSE,
+    shortPool: HOAHOC_SHORT
+  });
+  assert.equal(exam.mcqs.length, 18);
+  assert.equal(exam.trueFalse.length, 4);
+  assert.equal(exam.shortAnswers.length, 6);
+
+  const perfect = gradeMockExam(exam, {
+    mcq: Object.fromEntries(exam.mcqs.map((q) => [q.id, q.answer])),
+    tf: Object.fromEntries(
+      exam.trueFalse.map((q) => [q.id, Object.fromEntries(q.statements.map((st) => [st.key, st.answer]))])
+    ),
+    short: Object.fromEntries(exam.shortAnswers.map((q) => [q.id, q.answer]))
+  });
+  assert.equal(perfect.mcqScore, 4.5);
+  assert.equal(perfect.tfScore, 4.0);
+  assert.equal(perfect.shortScore, 1.5);
   assert.equal(perfect.totalScore, 10.0);
 });

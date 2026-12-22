@@ -1317,6 +1317,43 @@ button {
   margin-top: 6px;
 }
 
+/* Short Answer Input */
+.short-answer-box {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.short-answer-input {
+  flex: 1;
+  min-width: 180px;
+  max-width: 280px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 13px;
+  font-size: 14.5px;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.short-answer-input:focus {
+  outline: 2px solid var(--primary-border);
+  border-color: var(--primary);
+}
+
+.short-answer-input.is-correct {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.short-answer-input.is-wrong {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
 /* Inline Question Figure */
 .q-figure {
   margin: 12px 0 14px;
