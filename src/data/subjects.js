@@ -63,14 +63,14 @@ export const SUBJECTS = [
     id: 'vat-ly',
     name: 'Vật lí',
     grade: 'Lớp 11 • Cuối kì I',
-    status: 'coming_soon',
+    status: 'ready',
     accent: 'violet',
     icon: 'atom',
-    shortDesc: 'Dao động điều hoà, sóng cơ, giao thoa sóng và điện trường.',
-    sourceLabel: 'Đang chờ tài liệu đề cương môn Vật lí',
-    statsSummary: 'Sắp cập nhật ngân hàng câu hỏi',
+    shortDesc: 'Mô tả sóng, sóng ngang/dọc, sóng điện từ, giao thoa sóng, sóng dừng & đo tốc độ truyền âm.',
+    sourceLabel: 'Nguồn: Đề cương Cuối kì I Vật lí 11 (8 trang)',
+    statsSummary: '52 câu Trắc nghiệm • 4 câu Đúng/Sai • 13 câu Trả lời ngắn',
     moetStructure: {
-      note: 'Cấu trúc dự kiến Bộ GD&ĐT: 18 câu Trắc nghiệm (4,5đ) + 4 câu Đúng/Sai (4,0đ) + 6 câu Trả lời ngắn (1,5đ).'
+      note: 'Chuẩn Bộ GD&ĐT 2025: 18 TN (4,5đ) + 4 Đ/S (4,0đ) + 6 Trả lời ngắn (1,5đ) = 10,0 điểm.'
     }
   }
 ];
@@ -101,4 +101,11 @@ export const SINH_TOPICS = [
   { id: 'trao-doi-chat-tv', label: 'Trao đổi nước, Quang hợp & Hô hấp TV' },
   { id: 'tieu-hoa-ho-hap-dv', label: 'Tiêu hoá & Hô hấp ở động vật' },
   { id: 'tuan-hoan-mien-dich-can-bang', label: 'Tuần hoàn, Miễn dịch & Cân bằng nội môi' }
+];
+
+export const VATLY_TOPICS = [
+  { id: 'all', label: 'Tất cả chuyên đề' },
+  { id: 'mo-ta-song', label: 'Mô tả sóng, Sóng ngang/dọc & Đo tần số' },
+  { id: 'song-dien-tu', label: 'Sóng điện từ (Bài 11)' },
+  { id: 'giao-thoa-song-dung', label: 'Giao thoa sóng, Sóng dừng & Đo tốc độ âm' }
 ];

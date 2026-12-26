@@ -30,6 +30,13 @@ import {
   SINH_KNOWLEDGE
 } from '../src/data/sinh11.js';
 import {
+  VATLY_MCQ,
+  VATLY_TRUE_FALSE,
+  VATLY_SHORT,
+  VATLY_ESSAYS,
+  VATLY_KNOWLEDGE
+} from '../src/data/vatly11.js';
+import {
   EXAM_PRESETS,
   calculateMoetTrueFalseScore,
   checkShortAnswer,
@@ -170,7 +177,11 @@ test('All referenced question figure images exist on disk', () => {
     ...SINH_MCQ,
     ...SINH_TRUE_FALSE,
     ...SINH_SHORT,
-    ...SINH_ESSAYS
+    ...SINH_ESSAYS,
+    ...VATLY_MCQ,
+    ...VATLY_TRUE_FALSE,
+    ...VATLY_SHORT,
+    ...VATLY_ESSAYS
   ];
   let checkedCount = 0;
   for (const item of allItems) {
@@ -330,5 +341,48 @@ test('Short answer normalization and moet_2025_short scoring (18 TN + 4 TF + 6 T
   assert.equal(perfect.mcqScore, 4.5);
   assert.equal(perfect.tfScore, 4.0);
   assert.equal(perfect.shortScore, 1.5);
+  assert.equal(perfect.totalScore, 10.0);
+});
+
+test('Vat ly 11 question bank integrity & moet_2025_short scoring', () => {
+  assert.equal(VATLY_MCQ.length, 52, 'Expected 52 MCQs');
+  assert.equal(VATLY_TRUE_FALSE.length, 4, 'Expected 4 True/False questions');
+  assert.equal(VATLY_SHORT.length, 13, 'Expected 13 Short Answer questions');
+  assert.equal(VATLY_ESSAYS.length, 0, 'All essays converted to Short Answer');
+  assert.equal(VATLY_KNOWLEDGE.length, 3, 'Expected 3 Knowledge modules');
+
+  const ids = new Set();
+  for (const q of VATLY_MCQ) {
+    assert.ok(!ids.has(q.id), `Duplicate id ${q.id}`);
+    ids.add(q.id);
+    assert.equal(q.options.length, 4);
+    assert.ok(q.answer >= 0 && q.answer <= 3);
+  }
+  for (const q of VATLY_TRUE_FALSE) {
+    assert.ok(!ids.has(q.id), `Duplicate id ${q.id}`);
+    ids.add(q.id);
+    assert.equal(q.statements.length, 4);
+    for (const st of q.statements) assert.equal(typeof st.answer, 'boolean');
+  }
+  for (const q of VATLY_SHORT) {
+    assert.ok(!ids.has(q.id), `Duplicate id ${q.id}`);
+    ids.add(q.id);
+    assert.ok(checkShortAnswer(q, q.answer), `Short answer self-check failed: ${q.id}`);
+  }
+
+  const exam = generateMockExam({
+    presetId: 'moet_2025_short',
+    mcqPool: VATLY_MCQ,
+    tfPool: VATLY_TRUE_FALSE,
+    shortPool: VATLY_SHORT,
+    essayPool: VATLY_ESSAYS
+  });
+  const perfect = gradeMockExam(exam, {
+    mcq: Object.fromEntries(exam.mcqs.map((q) => [q.id, q.answer])),
+    tf: Object.fromEntries(
+      exam.trueFalse.map((q) => [q.id, Object.fromEntries(q.statements.map((st) => [st.key, st.answer]))])
+    ),
+    short: Object.fromEntries(exam.shortAnswers.map((q) => [q.id, q.answer]))
+  });
   assert.equal(perfect.totalScore, 10.0);
 });

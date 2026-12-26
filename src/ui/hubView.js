@@ -21,7 +21,7 @@ function getSubjectProgress(appState, subjectId) {
 }
 
 export function renderHubView(appState, uiState) {
-  const readyIds = ['lich-su', 'tin-hoc', 'hoa-hoc', 'sinh-hoc'];
+  const readyIds = ['lich-su', 'tin-hoc', 'hoa-hoc', 'sinh-hoc', 'vat-ly'];
   const progs = readyIds.map((id) => getSubjectProgress(appState, id));
   const totalDone = progs.reduce((s, p) => s + p.completedItems, 0);
   const totalAll = progs.reduce((s, p) => s + p.totalItems, 0);
@@ -43,12 +43,15 @@ export function renderHubView(appState, uiState) {
         <h1>Cổng Ôn Tập &amp; Thi Thử Học Kì</h1>
         <p>
           Luyện tập theo đề cương thực tế và mô phỏng phòng thi chuẩn Bộ Giáo dục &amp; Đào tạo cho
-          <strong>Lịch sử 11</strong>, <strong>Tin học 11</strong>, <strong>Hoá học 11</strong> và <strong>Sinh học 11</strong>.
+          <strong>Lịch sử 11</strong>, <strong>Tin học 11</strong>, <strong>Hoá học 11</strong>, <strong>Sinh học 11</strong> và <strong>Vật lí 11</strong>.
         </p>
       </div>
       <div class="hero-actions">
-        <button class="btn btn-primary" data-action="open-subject" data-subject="sinh-hoc" data-view="practice">
-          ${icon('leaf')} Ôn Sinh học 11 (Mới)
+        <button class="btn btn-primary" data-action="open-subject" data-subject="vat-ly" data-view="practice">
+          ${icon('atom')} Ôn Vật lí 11 (Mới)
+        </button>
+        <button class="btn btn-amber-soft" data-action="open-subject" data-subject="sinh-hoc" data-view="practice">
+          ${icon('leaf')} Sinh học 11
         </button>
         <button class="btn btn-amber-soft" data-action="open-subject" data-subject="hoa-hoc" data-view="practice">
           ${icon('flask')} Hoá học 11
@@ -64,7 +67,7 @@ export function renderHubView(appState, uiState) {
 
     <section class="stats-strip" aria-label="Thống kê nhanh">
       <div class="stat-tile">
-        <div class="stat-tile-label">Tiến độ chung (4 môn)</div>
+        <div class="stat-tile-label">Tiến độ chung (5 môn)</div>
         <div class="stat-tile-val">${totalPct}%</div>
         <div class="stat-tile-sub">${totalDone}/${totalAll} câu &amp; chuyên đề</div>
       </div>
@@ -94,7 +97,7 @@ export function renderHubView(appState, uiState) {
     <div class="section-header">
       <div>
         <h2 class="section-title">Danh sách môn học</h2>
-        <p class="section-sub">Đã hoàn thiện 4 môn: <strong>Lịch sử 11</strong>, <strong>Tin học 11</strong>, <strong>Hoá học 11</strong> &amp; <strong>Sinh học 11</strong>.</p>
+        <p class="section-sub">Đã hoàn thiện đầy đủ cả 5 môn: <strong>Lịch sử 11</strong>, <strong>Tin học 11</strong>, <strong>Hoá học 11</strong>, <strong>Sinh học 11</strong> &amp; <strong>Vật lí 11</strong>.</p>
       </div>
     </div>
 

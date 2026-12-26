@@ -121,43 +121,49 @@ export function renderKnowledgeView(subjectId = 'lich-su') {
         : ''
     }
 
-    <div class="section-header">
-      <div>
-        <h3 class="section-title">${subjectData.essays.length} Chuyên đề Tự luận trọng tâm</h3>
+    ${
+      subjectData.essays.length > 0
+        ? `
+      <div class="section-header">
+        <div>
+          <h3 class="section-title">${subjectData.essays.length} Chuyên đề Tự luận trọng tâm</h3>
+        </div>
+        <button class="btn btn-sm" data-action="open-scan" data-page="${subjectData.essayScanPage}">${icon('image')} Xem trang ${subjectData.essayScanPage} gốc</button>
       </div>
-      <button class="btn btn-sm" data-action="open-scan" data-page="${subjectData.essayScanPage}">${icon('image')} Xem trang ${subjectData.essayScanPage} gốc</button>
-    </div>
 
-    <div class="questions-stack" style="margin-bottom:28px;">
-      ${subjectData.essays
-        .map(
-          (es) => `
-        <article class="card">
-          <div class="q-header">
-            <span class="q-number">Bài ${es.number}: ${escapeHtml(es.title)}</span>
-            <span class="badge badge-part">${formatScore(es.maxPoints)} điểm</span>
-          </div>
-          ${renderQuestionFigures(es)}
-          <div class="rubric-list">
-            ${es.rubric
-              .map(
-                (r) => `
-              <div class="rubric-item">
-                <div class="rubric-head">
-                  <span>${escapeHtml(r.label)}</span>
-                  <span class="rubric-pts">+${formatScore(r.points)}đ</span>
+      <div class="questions-stack" style="margin-bottom:28px;">
+        ${subjectData.essays
+          .map(
+            (es) => `
+          <article class="card">
+            <div class="q-header">
+              <span class="q-number">Bài ${es.number}: ${escapeHtml(es.title)}</span>
+              <span class="badge badge-part">${formatScore(es.maxPoints)} điểm</span>
+            </div>
+            ${renderQuestionFigures(es)}
+            <div class="rubric-list">
+              ${es.rubric
+                .map(
+                  (r) => `
+                <div class="rubric-item">
+                  <div class="rubric-head">
+                    <span>${escapeHtml(r.label)}</span>
+                    <span class="rubric-pts">+${formatScore(r.points)}đ</span>
+                  </div>
+                  <div>${escapeHtml(r.detail)}</div>
                 </div>
-                <div>${escapeHtml(r.detail)}</div>
-              </div>
-            `
-              )
-              .join('')}
-          </div>
-        </article>
-      `
-        )
-        .join('')}
-    </div>
+              `
+                )
+                .join('')}
+            </div>
+          </article>
+        `
+          )
+          .join('')}
+      </div>
+    `
+        : ''
+    }
 
     <div class="card">
       <h3 style="margin:0 0 8px;font-size:16.5px;">Thư viện ảnh Đề cương gốc (${subjectData.pageCount} trang từ ${escapeHtml(subjectData.sourceName)})</h3>

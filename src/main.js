@@ -189,6 +189,7 @@ function renderTopbar() {
           <button class="chip ${uiState.currentSubjectId === 'tin-hoc' ? 'active' : ''}" data-action="switch-subject" data-subject="tin-hoc">Tin học 11</button>
           <button class="chip ${uiState.currentSubjectId === 'hoa-hoc' ? 'active' : ''}" data-action="switch-subject" data-subject="hoa-hoc">Hoá học 11</button>
           <button class="chip ${uiState.currentSubjectId === 'sinh-hoc' ? 'active' : ''}" data-action="switch-subject" data-subject="sinh-hoc">Sinh học 11</button>
+          <button class="chip ${uiState.currentSubjectId === 'vat-ly' ? 'active' : ''}" data-action="switch-subject" data-subject="vat-ly">Vật lí 11</button>
         </div>
       `
           : ''

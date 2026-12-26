@@ -169,6 +169,10 @@ function pickBalanced(items, count, rng = Math.random) {
  */
 export function getPresetsForSubject(subjectData) {
   const hasShort = (subjectData?.shortAnswers?.length || 0) >= 6;
+  const hasEssay = (subjectData?.essays?.length || 0) >= 2;
+  if (hasShort && !hasEssay) {
+    return [EXAM_PRESETS.moet_2025_short, EXAM_PRESETS.moet_2025];
+  }
   if (hasShort) {
     return [EXAM_PRESETS.moet_2025_short, EXAM_PRESETS.hk1_outline, EXAM_PRESETS.moet_2025];
   }

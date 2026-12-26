@@ -110,9 +110,15 @@ export function renderPracticeView(appState, uiState) {
           `
               : ''
           }
-          <button class="chip ${partFilter === 'essay' ? 'active' : ''}" data-action="set-part" data-part="essay">
-            ${hasShort ? 'Phần IV' : 'Phần III'}: Tự luận (${subjectData.essays.length})
-          </button>
+          ${
+            subjectData.essays.length > 0
+              ? `
+            <button class="chip ${partFilter === 'essay' ? 'active' : ''}" data-action="set-part" data-part="essay">
+              ${hasShort ? 'Phần IV' : 'Phần III'}: Tự luận (${subjectData.essays.length})
+            </button>
+          `
+              : ''
+          }
           <button class="chip ${partFilter === 'wrong' ? 'active' : ''}" data-action="set-part" data-part="wrong">
             Cần ôn lại (${wrongCountInSubject})
           </button>
